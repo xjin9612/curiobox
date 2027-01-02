@@ -1,0 +1,13 @@
+// <curio-errors>  錯誤摘要；送出失敗時列出要改的地方，點了跳到那一欄，欄位旁邊寫同一句話；加 retitle 時，分頁標題前面會加「錯誤：」，改好就還原；事件 submit-ok，detail 是欄位內容；el.items = [[標籤, 欄位名, 類型, 錯誤訊息, 預設值, 選填嗎], …]
+Curio.ui('errors', {
+  props: { retitle: false },
+  css: `form{display:grid;gap:8px}.e{padding:12px 16px;border-radius:12px;background:rgb(255 105 95/.24);color:light-dark(#8f1d16,#ffd9d5);font-size:15px}.e a{color:inherit;font-weight:700;margin-inline-end:12px;display:inline-block;padding:4px 0}.e b{display:block}label{display:grid;grid-template-columns:76px 1fr;align-items:center}label small{grid-column:2;min-height:25px;padding-top:4px;color:var(--bad)}input{width:100%;height:44px;padding:0 12px;border:1.5px solid var(--ed);border-radius:12px;background:var(--sf)}[aria-invalid=true]{border-color:var(--bad);background:rgb(255 105 95/.14)}.ok{background:rgb(95 235 170/.2);color:light-dark(#0b5c33,#c9ffe6)}`,
+  html: el => `<form novalidate><div class="e" tabindex="-1" role="alert" hidden></div>${(el.items || [['姓名', 'name', 'text', '姓名沒有填'], ['信箱', 'email', 'email', '信箱格式不對', 'abc@']]).map(([t, n, k, m, v, opt], i) => `<label>${Curio.esc(t)}<input id="f${i}" name="${Curio.esc(n)}" type="${Curio.esc(k || 'text')}" data-m="${Curio.esc(m || t + '要再看一下')}" value="${Curio.esc(v ?? '')}" ${opt ? '' : 'required'} aria-describedby="m${i}"><small id="m${i}"></small></label>`).join('')}<button class="b" type="submit">送出</button></form>`,
+  mount() {
+    const f = this.$('form'), e = this.$('.e'), all = this.$$('input'), bad = () => all.filter(i => { const no = !i.checkValidity(); i.setAttribute('aria-invalid', no); i.nextElementSibling.textContent = no ? i.dataset.m : ''; return no; }); let shown = false;
+    const MARK = '錯誤：', head = on => { if (!this.p('retitle')) return; const now = document.title.startsWith(MARK); if (on && !now) { document.title = MARK + document.title; mine = true; } else if (!on && now && mine) { document.title = document.title.slice(MARK.length); mine = false; } }; let mine = false; this.ends.push(() => head(false));
+    const draw = l => { e.hidden = false; e.classList.toggle('ok', !l.length); e.innerHTML = l.length ? `<b>有 ${l.length} 個地方要改</b>` + l.map(i => `<a href="#" data-i="${i.id}">${Curio.esc(i.dataset.m)}</a>`).join('') : '<b>都改好了，可以送出</b>'; };
+    f.onsubmit = v => { v.preventDefault(); const l = bad(); shown = true; draw(l); head(l.length > 0); if (l.length) e.focus({ preventScroll: true }); else { e.innerHTML = '<b>已送出</b>'; shown = false; this.emit('submit-ok', Object.fromEntries(new FormData(f))); } }; f.oninput = () => { if (!shown) return; const l = bad(); draw(l); head(l.length > 0); }; e.onclick = v => { const a = v.target.closest('a'); if (a) { v.preventDefault(); this.$('#' + a.dataset.i).focus(); } };
+  },
+  update() {}
+});

@@ -1,0 +1,26 @@
+// <curio-waterline value="1200" max="2000" unit="毫升" label="今天喝的水" step="250">  浸在水裡的數字；水位就是進度，水面上下的數字兩種顏色；按加號倒一杯，水會晃一下再平靜；事件 change，detail.value、detail.done
+(() => {
+  const { Effect, loop, define, calm, clamp } = Curio;
+  define('curio-waterline', class extends Effect {
+    static form = el => el.num('value', 1200);
+    static observedAttributes = ['value', 'max', 'unit', 'label', 'step', 'color'];
+    static html = `<style>
+:host{color-scheme:var(--curio-scheme,dark);display:block;width:100%;max-width:320px;font:16px/1.4 system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;color:light-dark(#161c2e,#f3f7fd);font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+.o{position:relative;height:220px;border-radius:32px;overflow:hidden;background:light-dark(linear-gradient(#fff,#e6ebf6),none);background:linear-gradient(light-dark(#ffffff,#262a35),light-dark(#e3e9f5,#191b22));box-shadow:inset 0 2px 8px light-dark(rgb(18 28 56/.16),rgb(0 0 0/.42)),inset 0 0 0 1px light-dark(rgb(18 28 56/.1),rgb(255 255 255/.14))}svg{position:absolute;inset:0;width:100%;height:100%}.n{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding-bottom:36px;pointer-events:none}.n b{font-size:64px;font-weight:700;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.n span{font-size:15px}.in{color:#fff}
+.b{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between}.b button{width:48px;height:48px;padding:0;border:0;border-radius:50%;background:rgb(255 255 255/.92);color:#16305c;font:400 26px/1 system-ui,sans-serif;box-shadow:0 2px 8px rgb(8 24 60/.3);cursor:pointer;touch-action:manipulation;transition:scale .12s,opacity .16s}.b button:active{scale:.92}.b button:disabled{opacity:.4;cursor:default}.b button:focus-visible{outline:3px solid light-dark(#22304f,#fff);outline-offset:3px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style><div class="o" role="group"><div class="n" aria-hidden="true"><b></b><span></span></div><svg aria-hidden="true"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="var(--c1)"/><stop offset="1" stop-color="var(--c2)"/></linearGradient></defs><path class="bk" fill="var(--c1)" opacity=".34"/><path class="ft" fill="url(#g)"/></svg><div class="n in" aria-hidden="true"><b></b><span></span></div><div class="b"><button type="button" class="ls">−</button><button type="button" class="mr">＋</button></div></div><span class="sr" role="status"></span>`;
+    mount() {
+      const q = s => this.root.querySelector(s), o = q('.o'), ft = q('.ft'), bk = q('.bk'), wet = q('.in'), mx = () => Math.max(1, this.num('max', 2000)); this.q = q; let k = clamp(this.num('value', 1200) / mx()), v = 0, slosh = 0, tilt = 0, tv = 0;
+      const wave = (W, H, y, t, amp, tl) => { let d = `M0 ${H}`; for (let i = 0; i <= 24; i++) { const p = i / 24; d += `L${(p * W).toFixed(1)} ${(y + Math.sin(p * 7 + t) * amp + Math.sin(p * 12.6 - t * 1.4) * amp * .45 + (p - .5) * tl).toFixed(2)}`; } return d + `L${W} ${H}`; };
+      this.anim = loop(this, (t, dt) => {
+        const W = o.clientWidth, H = o.clientHeight, to = clamp(this.num('value', 1200) / mx()); if (!W) return false; if (calm.matches) { k = to; v = slosh = tilt = 0; } else { v += ((to - k) * 46 - v * 9) * dt; k += v * dt; slosh += Math.abs(v) * dt * 16; slosh *= Math.exp(-dt * 1.15); tv += (-tilt * 60 - tv * 2.6) * dt; tilt += tv * dt; }
+        const y = H - H * (.03 + .94 * k), amp = Math.min(9, slosh * 7), a = wave(W, H, y, t * 3.4, amp, tilt), b = wave(W, H, y - 3 - amp * .5, t * 2.5 + 2, amp * 1.15, -tilt * .6); ft.setAttribute('d', a); bk.setAttribute('d', b); wet.style.clipPath = `path("${a}Z")`; return Math.abs(to - k) > .0004 || Math.abs(v) > .001 || slosh > .012 || Math.abs(tilt) + Math.abs(tv) * .1 > .05;
+      });
+      const add = d => { const m = mx(), n = clamp(this.num('value', 1200) + d, 0, m), was = this.num('value', 1200); if (n === was) return; tv += d > 0 ? 150 : -90; slosh += .5; this.setAttribute('value', n); this.emit('change', { value: n, done: n >= m && was < m }); }; q('.mr').onclick = () => add(this.num('step', 250)); q('.ls').onclick = () => add(-this.num('step', 250)); this.update();
+    }
+    update() {
+      if (!this.q) return; const n = this.num('value', 1200), m = Math.max(1, this.num('max', 2000)), u = this.str('unit', '毫升'), s = this.num('step', 250), c = this.str('color', '#2f7fe6'), say = n >= m ? '達標了' : `還差 ${(m - n).toLocaleString('en-US')} ${u}`; this.style.setProperty('--c1', `color-mix(in oklab,${c} 88%,#fff)`); this.style.setProperty('--c2', `color-mix(in oklab,${c} 72%,#04102e)`);
+      for (const e of this.root.querySelectorAll('.n')) { e.firstElementChild.textContent = n.toLocaleString('en-US'); e.lastElementChild.textContent = `${u}，${say}`; } this.q('.o').setAttribute('aria-label', this.str('label', '今天喝的水')); this.q('.mr').setAttribute('aria-label', `加 ${s} ${u}`); this.q('.ls').setAttribute('aria-label', `減 ${s} ${u}`); this.q('.mr').disabled = n >= m; this.q('.ls').disabled = n <= 0; this.q('.sr').textContent = `${n.toLocaleString('en-US')} ${u}，${say}`; this.anim?.wake();
+    }
+  });
+})();

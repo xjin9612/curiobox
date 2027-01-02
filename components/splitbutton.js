@@ -1,0 +1,12 @@
+// <curio-splitbutton options="合併,壓縮後合併,變基後合併">  分割按鈕；記住上次選的動作；事件 action，detail.value
+Curio.ui('splitbutton', {
+  props: { options: '合併,壓縮後合併,變基後合併', value: '' },
+  css: `:host{text-align:center}.g{display:inline-flex}.g .b{height:56px}.go{border-radius:16px 0 0 16px;font-size:17px;min-width:170px}.more{border-radius:0 16px 16px 0;padding:0 16px;border-inline-start:1px solid color-mix(in srgb,var(--tint) 45%,transparent)}[role=menuitemradio]{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:none;text-align:start}[role=menuitemradio]:hover,[role=menuitemradio]:focus-visible{background:var(--sf2);outline-offset:-3px}[role=menuitemradio] svg{visibility:hidden;color:var(--ac)}[aria-checked=true] svg{visibility:visible}small{display:block;margin-top:12px;min-height:21px}`,
+  html: `<div class="g"><button class="b go" type="button"></button><button class="b more" type="button" aria-label="其他動作" aria-haspopup="menu" aria-expanded="false">${Curio.icon('m6 9 6 6 6-6')}</button></div><small role="status">選過的動作會變成主按鈕</small><div class="m" popover role="menu" aria-label="其他動作"></div>`,
+  mount() {
+    const m = this.$('.m'), more = this.$('.more'), run = v => { this.$('small').textContent = `已執行：${v}`; this.emit('action', { value: v }); }; let was = false;
+    this.$('.go').onclick = () => run(this.cur); more.onpointerdown = () => { was = m.matches(':popover-open'); }; more.onclick = () => { if (was) { was = false; return; } Curio.place(this.$('.g'), m, true); m.querySelector('[aria-checked=true]')?.focus(); };
+    m.onbeforetoggle = e => more.setAttribute('aria-expanded', e.newState === 'open'); m.onclick = e => { const b = e.target.closest('button'); if (!b) return; m.hidePopover(); more.focus(); this.setAttribute('value', b.dataset.v); run(b.dataset.v); }; m.onkeydown = e => { const a = [...m.children], n = Curio.step(e, a.indexOf(this.root.activeElement), a.length); if (n !== undefined) a[n].focus(); };
+  },
+  update() { const o = this.p('options').split(',').map(s => s.trim()).filter(Boolean); this.cur = o.includes(this.p('value')) ? this.p('value') : o[0] ?? ''; this.$('.more').disabled = !o.length; this.$('.go').textContent = this.cur; this.$('.m').innerHTML = o.map(x => `<button type="button" role="menuitemradio" aria-checked="${x === this.cur}" data-v="${Curio.esc(x)}">${Curio.icon('m5 12 5 5L20 7')}${Curio.esc(x)}</button>`).join(''); }
+});

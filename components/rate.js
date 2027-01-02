@@ -1,0 +1,9 @@
+// <curio-rate value="3.5" last="4">  評分；滑過去就能給半顆星，並標出上次的分數；事件 change
+Curio.ui('rate', {
+  form: el => el.real && !el.hasAttribute('value') ? 0 : el.p('value'),
+  props: { value: 3.5, last: 4 },
+  css: `:host{--w:290px;text-align:center}.s{position:relative;height:56px;border-radius:12px}.s:focus-within{outline:3px solid var(--ac);outline-offset:4px}svg{display:block;width:100%;height:100%}input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;touch-action:pan-y}b{display:block;font-size:26px;margin-top:12px}.m{fill:none;stroke:var(--mu);stroke-width:1.5;stroke-dasharray:3 3}`,
+  html: (() => { const star = i => { const c = 25 + i * 50; return 'M' + Array.from({ length: 10 }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 9.5 : 21; return `${(c + Math.cos(a) * r).toFixed(1)} ${(26 + Math.sin(a) * r).toFixed(1)}`; }).join('L') + 'Z'; }, d = [0, 1, 2, 3, 4].map(star).join(''); return `<div class="s"><svg viewBox="0 0 250 50" aria-hidden="true"><defs><clipPath id="c"><rect height="50" width="0"/></clipPath></defs><path d="${d}" fill="var(--sf)" stroke="var(--ed)" stroke-width="1.5"/><path d="${d}" fill="#ffc44d" clip-path="url(#c)"/><path class="m" d="M0 0V50"/></svg><input type="range" min="0" max="5" step=".5" aria-label="評分"></div><b class="num"></b><small></small>`; })(),
+  mount() { const i = this.$('input'); i.oninput = () => { this.setAttribute('value', i.value); this.emit('change', { value: +i.value }); }; },
+  update() { const v = Math.max(0, Math.min(5, this.constructor.form(this))), l = this.p('last'), i = this.$('input'); i.value = v; i.setAttribute('aria-valuetext', `${v} 顆星`); this.$('rect').setAttribute('width', v * 50); this.$('.m').setAttribute('d', `M${l * 50} 2V48`); this.$('.m').style.display = l > 0 ? '' : 'none'; this.$('b').textContent = v.toFixed(1); this.$('small').textContent = l > 0 ? `你上次給 ${l} 分` : '還沒評過分'; }
+});

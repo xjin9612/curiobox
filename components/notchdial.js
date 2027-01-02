@@ -1,0 +1,23 @@
+// <curio-notchdial labels="跟隨系統,淺色,深色" value="0" label="外觀">  段落撥盤；一顆按鈕切換多個狀態，按一下或左右撥，標籤像滾筒一樣卡進下一格；事件 change，detail.index、detail.value
+Curio.ui('notchdial', {
+  form: el => { const L = el.p('labels').split(/[,，]/).map(t => t.trim()).filter(Boolean); return L[Math.round(el.p('value'))] ?? null; },
+  props: { labels: '跟隨系統,淺色,深色', value: 0, label: '外觀' },
+  css: `:host{--w:260px}.k{position:relative;display:block;width:100%;height:72px;padding:0;border:1px solid color-mix(in srgb,var(--tint) 24%,transparent);border-radius:12px;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--tint) 7%,transparent) 0 1px,transparent 1px 7px) var(--g,0) 0,linear-gradient(90deg,color-mix(in srgb,var(--well) 75%,transparent),rgb(80 86 100/.5) 26%,rgb(150 158 176/.42) 50%,rgb(80 86 100/.5) 74%,color-mix(in srgb,var(--well) 75%,transparent));box-shadow:inset 0 3px 9px light-dark(rgb(18 28 56/.27),rgb(0 0 0/.6)),inset 0 -2px 6px light-dark(rgb(18 28 56/.18),rgb(0 0 0/.4)),0 1px 0 rgb(255 255 255/.2)}.k:active{cursor:grabbing}
+.k span{position:absolute;inset:0 0 12px;display:grid;place-items:center;font-size:19px;font-weight:700;white-space:nowrap;text-shadow:0 1px 2px light-dark(transparent,rgb(0 0 0/.7))}.d{position:absolute;inset:auto 0 9px;display:flex;justify-content:center;gap:8px}.d i{width:6px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--tint) 40%,transparent);transition:width .18s var(--ez),background .18s}.d .on{width:20px;background:#ffb26e;box-shadow:0 0 8px rgb(255 160 90/.7)}
+.m{position:absolute;left:50%;top:0;width:12px;height:7px;margin-left:-6px;background:#ffb26e;clip-path:polygon(0 0,100% 0,50% 100%)}`,
+  html: `<button class="k" type="button"><b class="s"></b><i class="m" aria-hidden="true"></i><em class="d" aria-hidden="true"></em><u class="sr"></u></button><span class="sr" role="status"></span>`,
+  mount() {
+    this.fill = v => { const L = this.p('labels').split(/[,，]/).map(t => t.trim()).filter(Boolean), i = L.indexOf(String(v)); this.setAttribute('value', i >= 0 ? i : Number(v) || 0); };
+    const L = this.p('labels').split(/[,，]/).map(t => t.trim()).filter(Boolean), n = L.length, k = this.$('.k'), speed = Curio.fling(), esc = Curio.esc, mod = i => ((i % n) + n) % n; let from = 0, moved = false;
+    this.$('.s').innerHTML = L.map(t => `<span aria-hidden="true">${esc(t)}</span>`).join(''); this.$('.d').innerHTML = L.map(() => '<i></i>').join(''); const T = this.$$('.s span'), dots = this.$$('.d i');
+    // 滾筒頭尾相接：每個標籤取離目前位置最近的那一圈
+    const s = this.s = Curio.spring(this, x => { const w = k.clientWidth || 260; k.style.setProperty('--g', `${-x * 63}px`); T.forEach((t, i) => { let d = (i - x) % n; if (d > n / 2) d -= n; if (d < -n / 2) d += n; const on = Math.abs(d) < 1.25; t.style.visibility = on ? '' : 'hidden'; if (on) { t.style.transform = `translateX(${Math.sin(d * 1.15) * w * .5}px) scaleX(${Math.max(.05, Math.cos(d * 1.15))})`; t.style.opacity = Math.max(0, Math.cos(d * 1.3)); } }); }, { k: 420, c: 27, rest: .002 });
+    const mark = () => { const i = mod(Math.round(s.goal)); dots.forEach((d, j) => d.classList.toggle('on', j === i)); this.$('u').textContent = (n ? `${this.p('label')}：${L[i]}，按一下換成${L[mod(i + 1)]}` : this.p('label')); };
+    this.mark = mark; this.go = (i, how = 'to', v) => { if (!n) return; s[how](i, v); mark(); const now = mod(i); if (now !== this.p('value')) { this.setAttribute('value', now); this.$('[role=status]').textContent = L[now]; navigator.vibrate?.(8); this.emit('change', { index: now, value: L[now] }); } };
+    Curio.drag(k, { start: () => { from = s.x; moved = false; speed.start(from); }, move: (e, dx) => { if (!moved && Math.abs(dx) < 5) return; moved = true; const x = from - dx / 96; speed.add(x); s.set(x); }, end: () => { if (!moved) return; const v = Math.abs(speed.v) < 1.5 ? 0 : speed.v; this.go(Math.round(s.x + Curio.clamp(v * .1, -.45, .45)), 'to', v); }, cancel: () => { if (!moved || !n) return; const i = this.p('value'); s.to(i + n * Math.round((from - i) / n)); mark(); } });
+    k.onclick = e => { if (moved && e.detail) { moved = false; return; } this.go(Math.round(s.goal) + 1, e.detail ? 'to' : 'set'); };
+    k.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); this.go(Math.round(s.goal) + d, 'set'); } };
+    s.set(n ? mod(Math.round(this.p('value'))) : 0); mark(); this.shown = this.p('labels'); this.mod = mod;
+  },
+  update() { if (!this.mounted) return; if (this.shown !== this.p('labels')) return this.redraw(); const i = Math.round(this.p('value')); if (i !== this.mod(Math.round(this.s.goal))) this.go(i); this.mark(); }
+});
