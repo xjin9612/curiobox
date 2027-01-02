@@ -1,0 +1,39 @@
+[project]
+name = "curiobox"
+version = "0.0.0"
+description = "curiobox 的測試環境；元件庫本身不需要建置"
+requires-python = ">=3.13"
+
+[dependency-groups]
+dev = [
+  "fonttools>=4.69.1",
+  "pillow>=13.0.0",
+  "playwright>=1.65",
+  "pytest>=9.2",
+  "pytest-xdist>=3.8",
+  "ruff>=0.17",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.per-file-target-version]
+# 使用者直接用系統的 python3 執行，語法要能在 3.10 跑。
+"skill/scripts/*.py" = "py310"
+"tools/serve.py" = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+# 全形標點是繁中文字的正常寫法；換行由 ruff format 處理，留下的長行是中文說明與頁面內執行的 JavaScript。
+ignore = ["E501", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+# check() 會立刻執行傳入的 lambda。
+"tests/*" = ["B023"]

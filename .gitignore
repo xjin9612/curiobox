@@ -1,0 +1,24 @@
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# 執行產物
+dist/
+_site/
+/screenshots/
+
+# 機敏設定
+.env
+.env.*
+
+# 本機工具設定
+.claude/
+CLAUDE.local.md
+.idea/
+.vscode/
+*:Zone.Identifier
