@@ -1,0 +1,13 @@
+// <curio-keys>  快捷鍵提示；按住 ? 時，快捷鍵直接標在每顆按鈕上；事件 run，detail.key；el.items = [[按鍵, 名稱, 圖示], …]
+Curio.ui('keys', {
+  css: `:host{text-align:center}.t{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px;outline:0}.t:focus-within,.t:focus{outline:3px solid var(--ac);outline-offset:2px}.t .x{position:relative;width:46px;height:52px}.t .x svg{width:23px;height:23px}kbd{position:absolute;left:50%;top:-14px;translate:-50% 0;min-width:28px;height:26px;padding:0 8px;border-radius:8px;background:var(--ink);color:var(--on);font:700 14px/26px ui-monospace,Consolas,monospace;opacity:0;transform:translateY(8px) scale(.7);transition:transform .2s var(--ez),opacity .15s;transition-delay:calc(var(--i)*25ms)}.on kbd{opacity:1;transform:none}.b{margin-top:16px;user-select:none;-webkit-user-select:none;touch-action:none}small{display:block;margin-top:12px;min-height:21px}`,
+  html: `<div class="card t" tabindex="0" role="toolbar" aria-label="編輯工具"></div><button class="b q" type="button">按住看快捷鍵</button><small role="status">先點工具列，再按住 ?</small>`,
+  mount() {
+    const K = this.items || [['B', '粗體', 'M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z'], ['I', '斜體', 'M10 5h7M7 19h7M14 5l-4 14'], ['L', '連結', 'M9 15l6-6M10 7l2-2a4 4 0 0 1 6 6l-2 2M14 17l-2 2a4 4 0 0 1-6-6l2-2'], ['C', '留言', 'M4 5h16v11H10l-5 4v-4H4z'], ['S', '儲存', 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6']], t = this.$('.t'), b = this.$('.b');
+    t.innerHTML = K.map(([k, n, d], i) => `<button class="x" type="button" aria-label="${Curio.esc(n)}" title="${Curio.esc(n)}" aria-keyshortcuts="${Curio.esc(k)}" style="--i:${i}">${Curio.icon(d)}<kbd aria-hidden="true">${Curio.esc(k)}</kbd></button>`).join('');
+    // 用鍵盤打開的由放開鍵盤收起，用手指或滑鼠打開的由放開它收起，互不影響
+    let by = ''; const on = who => { by = who; t.classList.toggle('on', !!who); }, off = who => { if (by === who) on(''); }, run = i => { this.$('small').textContent = '執行：' + K[i][1]; this.emit('run', { key: K[i][0] }); }; [...t.children].forEach((x, i) => { x.onclick = () => run(i); });
+    t.onkeydown = e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === '?') return on('key'); const i = K.findIndex(k => String(k[0]).toUpperCase() === e.key.toUpperCase()); if (i >= 0) { e.preventDefault(); run(i); } }; this.listen(window, 'keyup', () => off('key')); this.listen(window, 'blur', () => on(''));
+    b.onpointerdown = e => { Curio.grip(b, e.pointerId); on('point'); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => off('point'); b.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); on('key'); } }; b.oncontextmenu = e => e.preventDefault();
+  }
+});

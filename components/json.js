@@ -1,0 +1,13 @@
+// <curio-json>  JSON 檢視；點欄位就複製它的路徑；用 el.data 換內容；事件 path，detail.path
+Curio.ui('json', {
+  css: `:host{--w:560px}.card{height:178px;overflow:auto;padding:8px;font:14px/1.6 ui-monospace,Consolas,monospace}.k{margin-inline-start:20px}.h,.l{display:flex;align-items:center;min-height:32px}.l{padding-inline-start:24px}@media(pointer:coarse){.h,.l{min-height:44px}button,button.t{min-width:44px;min-height:44px}.l{padding-inline-start:44px}}button.t{width:24px;height:32px;flex:none;padding:0;color:inherit;font-size:18px;transition:rotate .15s}.t[aria-expanded=true]{rotate:90deg}button{border:0;background:none;padding:4px 8px;border-radius:7px;color:var(--ink);font-weight:600}button:hover{background:var(--sf2)}.s{color:light-dark(#8f4a00,#ffcf9c)}.n{color:var(--ac)}.z{color:var(--mu)}small{display:block;margin-top:8px;overflow-wrap:anywhere}`,
+  html: `<div class="card" role="region" aria-label="JSON 內容" tabindex="0"></div><small role="status">點欄位名稱，複製它的路徑</small>`,
+  mount() {
+    const data = this.data || { order: { id: 2041, paid: true, items: [{ name: '手沖濾杯', price: 680 }, { name: '淺焙豆', price: 420 }], 'ship-to': { city: '台北市', note: null } } };
+    // 不是合法識別字的欄位要用中括號
+    const join = (p, k) => typeof k === 'number' ? `${p}[${k}]` : /^[A-Za-z_$][\w$]*$/.test(k) ? (p ? p + '.' + k : k) : `${p}[${JSON.stringify(k)}]`;
+    const node = (k, v, p) => { const key = `<button type="button" data-p="${Curio.esc(p)}">${Curio.esc(k)}</button>`; if (v && typeof v === 'object') { const a = Array.isArray(v), e = Object.entries(v); const on = p.split(/[.[]/).length < 4; return `<div class="h"><button class="t" type="button" aria-expanded="${on}" aria-label="展開或收合 ${Curio.esc(p)}">›</button>${key}<span class="z">${a ? `陣列，${e.length} 筆` : `${e.length} 個欄位`}</span></div><div class="k" ${on ? '' : 'hidden'}>${e.map(([q, w]) => node(a ? +q : q, w, join(p, a ? +q : q))).join('')}</div>`; } return `<div class="l">${key}<span class="${typeof v === 'string' ? 's' : v === null ? 'z' : 'n'}">${Curio.esc(JSON.stringify(v))}</span></div>`; };
+    this.$('.card').innerHTML = Object.entries(data).map(([k, v]) => node(k, v, join('', k))).join('');
+    this.$('.card').onclick = async e => { const t = e.target.closest('.t'); if (t) { const on = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', on); t.parentNode.nextElementSibling.hidden = !on; return; } const b = e.target.closest('[data-p]'); if (!b) return; const p = b.dataset.p; let ok = true; try { await navigator.clipboard.writeText(p); } catch { ok = false; } this.$('small').textContent = (ok ? '已複製 ' : '路徑是 ') + p; this.emit('path', { path: p }); };
+  }
+});

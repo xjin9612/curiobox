@@ -1,0 +1,13 @@
+// <curio-terminal>  終端機輸出；第一個錯誤自動釘在上方，點了跳過去；el.write(文字) 寫入一行；el.items = [一行, …] 設定內容，空陣列就是空白，el.clear() 清空；按重新執行發 run
+Curio.ui('terminal', {
+  css: `:host{--w:560px}.c{height:214px;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:linear-gradient(155deg,rgb(255 255 255/.12),transparent 40%),var(--deep);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--ln);box-shadow:var(--rim),var(--drop);color:var(--ink);font:14px/1.7 ui-monospace,Consolas,monospace}.pin{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 16px;border:0;background:#a3281f;color:#fff;text-align:start}.pin span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pin b{font-family:system-ui,"Noto Sans TC",sans-serif;white-space:nowrap}.s{flex:1;overflow:auto;padding:12px 16px;white-space:pre-wrap;overflow-wrap:anywhere}.e{color:var(--bad)}.w{color:var(--warn)}.k{color:var(--ink)}.hit{background:#a3281f;color:#fff}.c :focus-visible{outline-color:var(--ac);outline-offset:-3px}.r{margin-top:12px}`,
+  html: `<div class="c"><button class="pin" type="button" hidden><span></span><b>跳過去</b></button><div class="s" tabindex="0" role="log" aria-label="終端機輸出"></div></div><button class="b q r" type="button">重新執行</button>`,
+  mount() {
+    const s = this.$('.s'), pin = this.$('.pin'); let first = null; const LOG = ['> build', '讀取設定…', '編譯 142 個檔案', '警告：images/bg.png 超過 1 MB', '錯誤：找不到模組 ./timeout', '  於 src/server.js:18', '略過相依的 6 個檔案', '產生報告…', '清理暫存檔', '建置失敗，花了 4.2 秒'];
+    if (this.items) this._items = [...this.items]; const put = t => { const stick = s.scrollHeight - s.scrollTop - s.clientHeight < 30, d = document.createElement('div'); d.textContent = t; const bad = /^(錯誤|error)/i.test(t); d.className = bad ? 'e' : /^(警告|warn)/i.test(t) ? 'w' : /^(完成|✓)/.test(t) ? 'k' : ''; s.append(d); if (bad && !first) { first = d; pin.hidden = false; pin.firstChild.textContent = t; } if (stick) s.scrollTop = s.scrollHeight; };
+    pin.onclick = () => { s.scrollTo({ top: first.offsetTop - s.offsetTop - 30, behavior: Curio.calm.matches ? 'auto' : 'smooth' }); first.classList.add('hit'); this.later(() => first?.classList.remove('hit'), 1500); };
+    this.write = t => { this._items?.push(t); put(t); }; this.clear = () => { if (this._items) this._items = []; s.replaceChildren(); first = null; pin.hidden = true; };
+    if (this.items) { this.items.forEach(put); this.$('.r').onclick = () => { this.clear(); this.emit('run', {}); }; return; }
+    let run = 0; const go = () => { const id = ++run; s.replaceChildren(); first = null; pin.hidden = true; LOG.forEach((l, i) => this.later(() => { if (id === run) put(l); }, i * 260)); }; this.$('.r').onclick = go; go();
+  }
+});
