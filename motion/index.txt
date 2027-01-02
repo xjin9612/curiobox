@@ -1,0 +1,37 @@
+entrance/enter|進場淡入上移|元素進入視窗時淡入並輕微上移，播放一次後停止觀察|
+entrance/enter-lines|標題逐行遮罩升起|每行文字從裁切邊緣後方依序滑上來，不影響閱讀順序|inktitle
+entrance/stagger-list|清單依序進場|清單項目用 CSS 索引錯開進場並設延遲上限|
+entrance/side-in|雙側滑入擺正|左右區塊帶微幅位移與傾斜滑入，到位時回正|
+scroll/pin-scrub|固定舞台隨捲動推進|畫面停在視窗中央，捲動位置換算為 0 到 1 進度|story
+scroll/parallax|雙層視差捲動|前景與背景以不同速度移動，支援 CSS 捲動時間軸與 JS 備援|
+scroll/horizontal-scroll|縱向捲動橫向走軌|桌機向下捲動帶動面板橫移，窄螢幕降級為橫向滑動|
+scroll/mask-reveal|開窗展開圖片|圖片從圓角小窗隨捲動展開至全幅，只動畫 clip-path|
+scroll/highlight-text|逐詞捲動點亮|長段落隨捲動進度依序亮起每個詞句|
+scroll/section-color|段落捲動換色|捲到不同段落時平滑切換整頁 CSS 變數配色|
+scroll/scroll-scale|產品畫面立起放大|預覽框隨捲動從微傾縮小平滑擺正並放大|
+scroll/snap-sections|整頁節奏停靠|段落接近視窗邊緣時溫和對齊，不鎖死自由捲動|
+scroll/draw-path|隨捲動描繪路徑|SVG 路徑隨捲動進度逐步畫出，往回捲即倒退|
+scroll/back-to-top|捲動進度回頂端|捲過一個畫面才浮現，外圈 SVG 即時顯示閱讀進度|jumpback
+hover/link-underline|連結底線展繪|底線由左滑入、從中央展開或以螢光底色填滿三種變體|
+hover/text-roll|雙層文字上捲替換|懸停時原文字往上收起、替身文字從下方滑入|
+hover/hover-zoom|框內緩推放大|圖片在固定外框內柔和放大，選配灰階轉彩色|
+hover/hover-caption|圖說滑升與觸控常駐|桌機懸停浮現圖說，觸控裝置維持常駐顯示|
+hover/card-lift|卡片輕浮與多層陰影|懸停時卡片輕微上抬並加深多層疊加陰影|
+hover/outline-fill|描邊字橫向填滿|空心描邊標題在懸停時從左側平滑填色|
+text/gradient-flow|流動漸層標題|多色漸層在文字內部緩慢橫向流動|
+text/shine-sweep|標題掃光|一道柔和高光低頻掃過標題字面|
+text/typewriter|原生打字機|逐字顯示內容，螢幕閱讀器直接讀完整文字|stream
+text/placeholder-cycle|搜尋框範例輪播|輸入框提示字定時輪換，聚焦或開始輸入立即暫停|
+interaction/button-micro|按鈕微互動合集|箭頭換位、斜向掃光、左右掃色填滿、漣漪與厚按鍵五種純原生變體|pushbtn
+interaction/cursor-ring|游標跟隨圓環|僅在滑鼠裝置啟用，平滑追隨游標並在可點擊元素上放大|
+interaction/image-trail|游標軌跡落圖|游標移動超過距離門檻時浮出圖片並自動回收節點|
+interaction/view-transition|原生頁面與狀態轉場|使用 startViewTransition 實作方向滑動與元素共享轉場|liquid
+interaction/turn-back|打斷後從原位折返|動到一半又按一次，從現在的位置往回走，不跳終點也不重播|
+interaction/edge-glint|光點沿邊框走一圈後熄滅|完成的當下亮一次，走完就消失，靜止時邊框沒有光|
+interaction/one-card|一張卡走完整個流程|選擇、確認、收據在同一張卡裡換內容，尺寸接著變；超過四步不適合|
+background/grid-fade|邊緣淡出方格底|純 CSS 線性漸層方格搭配徑向遮罩向邊緣隱沒|
+background/film-grain|靜態底片顆粒疊層|載入時用 canvas 產生一塊顆粒後平鋪，不持續運算|
+background/dot-spotlight|游標點陣發亮|點陣底紋隨游標位置透過徑向遮罩局部點亮|
+layout/bento|便當盒|大小不同的格子拼成一塊；放 4 到 8 件不同類、有輕重的東西|dash
+layout/masonry|瀑布流|每欄各自往下疊；放高度差很多、先看哪個都可以的東西|masonry
+layout/honeycomb|蜂窩|六角形互相嵌合；放 7 到 19 件地位相同、只有短字的東西|
