@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+  # 找時好時壞的測試：gh workflow run ci.yml -f only=peel_regrab -f times=20
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 只跑名稱符合的測試（pytest -k）
+        default: ""
+      times:
+        description: 連跑幾次
+        default: "20"
+
+permissions:
+  contents: read
+
+env:
+  # 固定 SHA 的 setup-uv 內建 uv 各版本的 checksum，require-checksums 讓不在清單裡的版本直接失敗。
+  # Dependabot 不會更新這個值；升級 setup-uv 後再改成它支援的版本。
+  UV_VERSION: "0.13.9"
+
+jobs:
+  skill:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: 產生 skill
+        run: node tools/build-skill.mjs
+      - name: skill 指令可用
+        run: |
+          python3 dist/curiobox/scripts/curiobox.py info select
+          python3 dist/curiobox/scripts/curiobox.py bundle select button:industrial --out "$RUNNER_TEMP/curio.js"
+          node --check "$RUNNER_TEMP/curio.js"
+
+  browser:
+    if: ${{ !inputs.only }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/4", "2/4", "3/4", "4/4"]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          require-checksums: true
+      - name: 安裝相依套件
+        run: |
+          uv sync --locked
+          npm ci --ignore-scripts
+      - name: ruff
+        run: |
+          uv run ruff check
+          uv run ruff format --check
+      # 瀏覽器由 Playwright 自己下載，不在 uv.lock 的 hash 驗證範圍內。
+      - name: 安裝 Chromium
+        run: uv run playwright install --with-deps chromium
+      - name: 瀏覽器測試
+        run: uv run pytest -n auto --part ${{ matrix.part }}
+
+  repeat:
+    if: ${{ inputs.only }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          require-checksums: true
+      - name: 安裝相依套件
+        run: |
+          uv sync --locked
+          npm ci --ignore-scripts
+      # 瀏覽器由 Playwright 自己下載，不在 uv.lock 的 hash 驗證範圍內。
+      - name: 安裝 Chromium
+        run: uv run playwright install --with-deps chromium
+      - name: 同一個測試連跑好幾次
+        env:
+          ONLY: ${{ inputs.only }}
+          TIMES: ${{ inputs.times }}
+        run: uv run pytest -n auto -k "$ONLY" --times "$TIMES"

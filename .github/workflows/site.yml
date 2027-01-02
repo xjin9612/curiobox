@@ -1,0 +1,50 @@
+# CI 在 main 通過後才部署，測試不重跑。免費方案的 private repo 不能用 GitHub Pages，所以只在 repo 公開時執行
+name: Site
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    # 只認 push 觸發的 CI；別人的 fork 從叫 main 的分支開 PR 時，也會符合上面的 branches
+    # 比較舊的 commit 晚一步通過時不部署，網站才不會退回舊版；github.sha 是 main 現在最新的 commit
+    if: github.sha == github.event.workflow_run.head_sha && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && !github.event.repository.private
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    # 寫在這裡而不是整個 workflow：被上面條件略過的那幾次不會擠掉正在排隊的
+    # 收集與部署在同一個 job，先來的整個做完才輪到下一個，舊版不會蓋掉新版
+    concurrency:
+      group: site
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 部署測過的那個 commit，不是當下最新的
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: 收集網站檔案
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          mkdir _site
+          cp -r index.html catalog.js wall.js wall-sizes.js brand components effects examples looks rules styles _site/
+          # 帶上版本號，更新後瀏覽器不會拿舊元件配新頁面
+          find _site -name '*.html' -exec sed -i -E "/^<script src=/s/\.js\"/.js?v=${SHA::8}\"/" {} +
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
