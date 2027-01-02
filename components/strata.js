@@ -1,0 +1,27 @@
+// <curio-strata value="0">  地層探針；把探針往下推，經過哪一層就亮哪一層並說明；事件 change，detail.index、detail.name；el.items = [[名稱, 說明, 深度標示], …]（最多 6 層，由上到下）
+Curio.ui('strata', {
+  props: { value: 0 },
+  css: `:host{--w:480px}.o{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:center}.g{position:relative;height:264px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#9cc4dd,#e6dfcf 13%);box-shadow:inset 0 0 0 1px rgb(255 255 255/.18)}.g svg.d{position:absolute;inset:0;width:100%;height:100%}.l{transition:opacity .25s}.l:not(.on){opacity:.5}.d text{font-size:13px;font-weight:650;fill:#fff;paint-order:stroke;stroke:rgb(0 0 0/.55);stroke-width:3px}
+.k{position:absolute;left:58%;top:0;width:52px;height:264px;margin-left:-26px;padding:0;border:0;background:none;touch-action:none;cursor:grab;border-radius:12px}.k:active{cursor:grabbing}.k:focus-visible{outline-offset:-3px}.rod{position:absolute;left:21px;bottom:calc(100% - var(--y));width:10px;height:300px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,#8b94a3,#f7f9fc 38%,#7a8392);box-shadow:3px 0 6px rgb(0 0 0/.4)}.rod::after{content:"";position:absolute;left:-3px;bottom:-17px;width:16px;height:19px;background:linear-gradient(90deg,#c96b2e,#ffc38a 40%,#a9501b);clip-path:polygon(0 0,100% 0,50% 100%)}.rod::before{content:"";position:absolute;left:-9px;bottom:24px;width:28px;height:15px;border-radius:8px;background:linear-gradient(180deg,#ffb26e,#d8702f);box-shadow:var(--lift)}
+.i{min-width:0}.i small{color:light-dark(#8f4a12,#ffc79b);font-variant-numeric:tabular-nums}.i b{display:block;margin:4px 0 8px;font-size:22px;line-height:1.3}.i p{color:var(--ink)}@container (max-width:380px){.o{grid-template-columns:1fr}.i{min-height:112px}}.z{container-type:inline-size}`,
+  html: `<div class="z"><div class="o"><div class="g"><svg class="d" viewBox="0 0 240 264" preserveAspectRatio="none" aria-hidden="true"></svg><button class="k" type="button" role="slider" aria-orientation="vertical" aria-label="探針深度"><span class="rod"></span></button></div><div class="i" aria-live="polite"><small></small><b></b><p></p></div></div></div>`,
+  mount() {
+    const D = (this.items || [['表土', '看得到的畫面：按鈕、文字、第一印象。', '0 公尺'], ['砂層', '互動邏輯。水流得過去，也留得住狀態。', '4 公尺'], ['黏土', '共用元件。擠壓會變形，但不會漏。', '11 公尺'], ['岩盤', '資料模型。要改得動用機具，所以先想清楚。', '23 公尺'], ['含水層', '日誌與備份。平常看不見，乾旱時靠它。', '40 公尺']]).slice(0, 6);
+    const g = this.$('.g'), k = this.$('.k'), n = D.length, TOP = 34, H = 264, COL = ['#7b5a3c', '#c79a5b', '#a8553a', '#5d6470', '#2f5f7d', '#352b45'], esc = Curio.esc, step = n ? (H - TOP) / n : 0, last = Math.max(0, n - 1); let at = -1, from = 0;
+    const wave = (i, y) => { let d = ''; for (let x = 0; x <= 240; x += 20) d += `${x ? 'L' : 'M'}${x} ${(y + (i ? Math.sin(x / 34 + i * 2.1) * 5 + Math.sin(x / 13 + i) * 1.6 : Math.sin(x / 40) * 2)).toFixed(1)}`; return d; };
+    // 每一層撒不同的顆粒，質地才分得出來
+    const grain = i => Array.from({ length: 26 }, (_, j) => { const x = (j * 61 + i * 37) % 236 + 2, y = TOP + step * i + 9 + (j * 29 + i * 11) % Math.max(4, step - 14), f = `fill="rgb(${i % 2 ? '0 0 0' : '255 255 255'}/.17)"`; return i % 3 === 0 ? `<circle cx="${x}" cy="${y}" r="${1 + j % 3}" ${f}/>` : i % 3 === 1 ? `<rect x="${x}" y="${y}" width="${6 + j % 9}" height="1.4" ${f}/>` : `<path d="M${x} ${y}l5-3 4 4-6 3z" ${f}/>`; }).join('');
+    this.$('.d').innerHTML = D.map((d, i) => `<g class="l"><path d="${wave(i, TOP + step * i)}L240 ${H}L0 ${H}Z" fill="${COL[i]}"/>${grain(i)}<text x="12" y="${TOP + step * (i + .5) + 5}">${esc(d[0])}</text></g>`).join('');
+    for (const t of this.$$('.d text')) Curio.clip(t, 216);
+    // 後面的層會蓋住前面層的下半部，所以每層只要各自調整透明度
+    const layers = this.$$('.l'), y = x => TOP + step * (x + .5), s = this.s = Curio.spring(this, x => { k.style.setProperty('--y', `${y(x) - 8}px`); show(Curio.clamp(Math.round(x), 0, last)); }, { k: 150, c: 21, rest: .002 });
+    const show = i => { if (i === at || !n) return; if (at >= 0) navigator.vibrate?.(6); at = i; const [a, b, c] = D[i]; layers.forEach((l, j) => l.classList.toggle('on', j === i)); this.$('.i small').textContent = c ?? `第 ${i + 1} 層`; this.$('.i b').textContent = a; this.$('.i p').textContent = b ?? ''; k.setAttribute('aria-valuenow', i); k.setAttribute('aria-valuetext', `${c ? c + '，' : ''}${a}`); };
+    this.go = (i, how = 'to') => { i = Curio.clamp(i, 0, last); s[how](i); if (i !== this.p('value')) { this.setAttribute('value', i); this.emit('change', { index: i, name: D[i]?.[0] }); } };
+    k.setAttribute('aria-valuemin', 0); k.setAttribute('aria-valuemax', last); if (!n) { k.hidden = true; this.$('.i b').textContent = '沒有資料'; return; }
+    Curio.drag(k, { start: () => { from = s.x; s.set(from); }, move: (e, dx, dy) => s.set(Curio.rubber(from + dy / step, 0, last, .4)), end: () => this.go(Math.round(s.x)), cancel: () => this.go(this.p('value')) });
+    k.onkeydown = e => { const i = { ArrowDown: s.goal + 1, ArrowRight: s.goal + 1, ArrowUp: s.goal - 1, ArrowLeft: s.goal - 1, Home: 0, End: last }[e.key]; if (i !== undefined) { e.preventDefault(); this.go(i, 'set'); } };
+    g.onclick = e => { if (e.target.closest('.k')) return; this.go(Math.floor((e.clientY - g.getBoundingClientRect().top - TOP) / step)); };
+    s.set(Curio.clamp(Math.round(this.p('value')), 0, last));
+  },
+  update() { const i = Math.round(this.p('value')); if (this.s && this.mounted && i !== this.s.goal) this.go(i); }
+});
