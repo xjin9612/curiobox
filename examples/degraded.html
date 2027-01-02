@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>服務壞一部分的範例：晴日選物出貨台（虛構的線上小店）</title>
+<link rel="icon" type="image/svg+xml" href="../brand/icon.svg">
+<style>
+/* 白天在倉庫用的頁面：紙白底、墨色字，只有一個橘色留給要處理的事 */
+:root{--curio-scheme:light;color-scheme:light;--curio-accent:#1f2937;--curio-on-accent:#fff;--curio-ink:#1b2230;--curio-muted:#566072;--curio-pane:#fff;--curio-blur:none;--curio-surface:#efeee8;--curio-surface-2:#e8e7df;--curio-edge:#a9aeb8;--line:#d9dce2}
+*{box-sizing:border-box}@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 34%,transparent) transparent}}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-button{display:none}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:none}::-webkit-scrollbar-thumb{min-height:36px;border:3px solid transparent;border-radius:5px;background:color-mix(in srgb,currentColor 32%,transparent) content-box}::-webkit-scrollbar-thumb:hover{border-width:2px;background-color:color-mix(in srgb,currentColor 60%,transparent)}
+h1,h2{text-wrap-style:balance;margin:0}body{margin:0;min-height:100vh;color:#1b2230;font:16px/1.6 system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;line-break:strict;text-autospace:normal;background:#f4f3ef}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 32px;padding:12px max(16px,2.4vw,(100vw - 1760px)/2 + 2.4vw);border-bottom:1px solid var(--line);background:#fff}.top strong{font-size:18px}nav{display:flex;flex-wrap:wrap;gap:2px;padding:4px;border-radius:14px;background:#eceae3}nav button{border:0;background:none;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:10px;color:inherit;transition:background-color .16s}nav button:hover{background:rgb(255 255 255/.6)}nav [aria-current]{background:#fff;-webkit-text-stroke:.35px;box-shadow:0 1px 2px rgb(31 28 24/.16),0 4px 10px -4px rgb(31 28 24/.24)}nav i{min-width:24px;padding:0 8px;border-radius:12px;background:#b4480f;color:#fff;font:600 13px/24px system-ui;font-variant-numeric:tabular-nums;text-align:center}:focus-visible{outline:2px solid #1b2230;outline-offset:2px}
+main{max-width:1760px;margin:auto;padding:24px max(16px,2.4vw) 48px}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,26%);gap:32px;align-items:start}h1{font-size:28px;line-height:1.3}h2{font-size:16px;margin-bottom:8px}.lead{margin:4px 0 16px;color:#566072}aside{display:grid;gap:32px}curio-datatable,curio-kvlist,curio-errorpage{max-width:none}#table,#stocks,#parcels{height:400px}[hidden]{display:none!important}section>curio-errorpage[broken]{display:grid;align-content:center}.cols>section>curio-errorpage[broken]{min-height:400px;justify-content:center}curio-errorpage[broken]{padding:16px;border:1px dashed #a9b0bd;border-radius:12px}
+.try{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:32px;padding-top:16px;border-top:1px solid var(--line);color:#566072;font-size:14px}.try curio-segment{width:auto;flex:0 1 380px;max-width:none}footer{margin-top:24px;color:#566072;font-size:14px}footer a{color:inherit}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+/* 元件都載好才一起出現，載入途中不會一塊一塊往下推；六秒還沒好就先顯示 */
+:root:not([data-ready]) :is(main){visibility:hidden;animation:ready 0s 6s forwards!important}@keyframes ready{to{visibility:visible}}
+</style>
+</head>
+<body>
+<!-- 導覽寫在頁面裡，不等任何服務；數量讀不到時只收起那一個 -->
+<div class="top"><strong>晴日選物</strong><nav aria-label="主選單"><button type="button" data-go="orders" aria-current="page">訂單<i data-n="orders">7</i></button><button type="button" data-go="stock">庫存<i data-n="stock">3</i></button><button type="button" data-go="parcel">物流<i data-n="parcel">2</i></button></nav></div>
+<main>
+<div class="cols">
+  <section id="orders"><h1>今天要出的單</h1><p class="lead">下午四點前交給物流</p><curio-datatable plain id="table" dense fill></curio-datatable></section>
+  <section id="stock" hidden><h1>庫存</h1><p class="lead">少於 5 件的排在前面</p><curio-errorpage block plain data-part="stock" heading="暫時讀不到庫存" code="STK-503"><curio-datatable plain id="stocks" dense fill></curio-datatable></curio-errorpage></section>
+  <section id="parcel" hidden><h1>物流</h1><p class="lead">已經交寄、還沒送到的</p><curio-errorpage block plain data-part="parcel" heading="暫時讀不到物流" code="SHP-504"><curio-datatable plain id="parcels" dense fill></curio-datatable></curio-errorpage></section>
+  <aside>
+    <section><h2>快沒貨的</h2><curio-errorpage block plain data-part="stock" heading="暫時讀不到庫存" code="STK-503"><curio-kvlist plain id="low"></curio-kvlist></curio-errorpage></section>
+    <section><h2>還在路上的</h2><curio-errorpage block plain data-part="parcel" heading="暫時讀不到物流" code="SHP-504"><curio-kvlist plain id="road"></curio-kvlist></curio-errorpage></section>
+  </aside>
+</div>
+<div class="try"><span>試試看哪個服務壞掉</span><curio-segment id="which" plain options="都正常,庫存,物流" value="庫存"></curio-segment></div>
+<footer>這一頁全部用 <a href="../">curiobox</a> 的元件組成，店家與訂單都是虛構的。</footer>
+</main>
+<script src="../effects/core.js"></script>
+<script src="../components/ui.js"></script>
+<script src="../components/datatable.js"></script>
+<script src="../components/kvlist.js"></script>
+<script src="../components/errorpage.js"></script>
+<script src="../components/segment.js"></script>
+<script>
+const $ = s => document.querySelector(s), PART = { 庫存: 'stock', 物流: 'parcel' }, blocks = p => document.querySelectorAll(`[data-part=${p}]`), badge = p => $(`[data-n=${p}]`);
+const table = $('#table');
+table.labels = { cols: [{ name: '訂單' }, { name: '收件人' }, { name: '件數', type: 'num' }, { name: '狀態', type: 'state', states: ['可以出', '等補貨', '取消'] }], find: '搜尋訂單或收件人', actions: ['標成已出貨', '列印'] };
+table.data = [['A-2051', '林書安', 2, 0], ['A-2052', '陳以恩', 1, 0], ['A-2054', '張雅筑', 4, 1], ['A-2055', '王柏宇', 1, 0], ['A-2057', '李思妤', 3, 0], ['A-2058', '周家豪', 1, 1], ['A-2060', '許庭瑋', 2, 0]];
+$('#stocks').labels = { cols: [{ name: '商品' }, { name: '剩下', type: 'num' }, { name: '這週賣出', type: 'num' }, { name: '狀態', type: 'state', states: ['夠賣', '快沒了'] }], find: '搜尋商品', actions: ['叫貨', '匯出'] };
+$('#stocks').data = [['亞麻圍裙', 1, 9, 1], ['手沖濾杯', 2, 14, 1], ['黃銅書擋', 3, 4, 1], ['帆布提袋', 18, 11, 0], ['陶製小碗', 26, 8, 0], ['香氛蠟燭', 31, 5, 0]];
+$('#parcels').labels = { cols: [{ name: '訂單' }, { name: '收件人' }, { name: '送到哪裡' }, { name: '狀態', type: 'state', states: ['在路上', '等你處理'] }], find: '搜尋訂單或收件人', actions: ['通知客人', '匯出'] };
+$('#parcels').data = [['A-2043', '許庭瑋', '臺中轉運站', 0], ['A-2046', '林書安', '大安配送站', 0]];
+// 三個分頁都打得開；讀不到的那一頁也只在自己那裡說
+$('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('nav button').forEach(x => x === b ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')); for (const id of ['orders', 'stock', 'parcel']) $('#' + id).hidden = id !== b.dataset.go; };
+$('#low').items = [['手沖濾杯', '剩 2 個'], ['亞麻圍裙', '剩 1 件'], ['黃銅書擋', '剩 3 組']];
+$('#road').items = [['A-2043', '明天上午到'], ['A-2046', '今天晚上到']];
+
+// 哪個服務壞了，只有那一塊說讀不到，數量徽章收起來；清單照樣可以出貨
+let down = null; const read = async p => { await new Promise(r => setTimeout(r, 700)); if (down === p) throw Error('down'); };
+for (const p of Object.values(PART)) for (const b of blocks(p)) { b.task = () => read(p); b.addEventListener('recover', () => { badge(p).hidden = false; blocks(p).forEach(x => x.removeAttribute('broken')); }); }
+const set = name => { down = PART[name] || null; for (const p of Object.values(PART)) { const bad = down === p; badge(p).hidden = bad; blocks(p).forEach(b => bad ? b.fail('訂單照常可以處理') : b.removeAttribute('broken')); } };
+$('#which').addEventListener('change', e => set(e.detail.value)); set('庫存');
+document.documentElement.dataset.ready = '';
+</script>
+</body>
+</html>

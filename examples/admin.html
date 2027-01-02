@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>密集後台範例：河岸單車調度中心（虛構的共享單車）</title>
+<link rel="icon" type="image/svg+xml" href="../brand/icon.svg">
+<script>
+// 選過深淺色就照選的，沒選過跟著系統；畫面出來之前先決定，才不會閃一下
+const SYSTEM = matchMedia('(prefers-color-scheme: dark)'), chosen = () => { try { return localStorage.getItem('curiobox-light'); } catch { return null; } }, tone = () => document.documentElement.classList.toggle('dark', chosen() === null ? SYSTEM.matches : chosen() === ''); tone();
+</script>
+<style>
+/* 整天開著處理事情的頁面：整片灰階，區塊之間只有一條 1px 的線；顏色只給狀態、逾時和一顆主要按鈕 */
+:root{--curio-scheme:light;color-scheme:light;--curio-page:#fff;--curio-pane:#fff;--curio-blur:none;--curio-ink:#191c22;--curio-muted:#4d5562;--curio-accent:#1f242d;--curio-on-accent:#fff;--curio-line:#dcdfe5;--curio-surface:#f4f5f7;--curio-surface-2:#eaecf0;--curio-edge:#868e9b;--gap:20px}
+:root.dark{--curio-scheme:dark;color-scheme:dark;--curio-page:#121419;--curio-pane:#121419;--curio-ink:#eef0f4;--curio-muted:#b1b7c2;--curio-accent:#e6e9ef;--curio-on-accent:#121419;--curio-line:#2b2f38;--curio-surface:#1c1f26;--curio-surface-2:#262a33;--curio-edge:#7c8492}
+*{box-sizing:border-box}@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 34%,transparent) transparent}}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-button{display:none}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:none}::-webkit-scrollbar-thumb{min-height:36px;border:3px solid transparent;border-radius:5px;background:color-mix(in srgb,currentColor 32%,transparent) content-box}
+body{margin:0;color:var(--curio-ink);background:var(--curio-page);font:14px/1.5 system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;line-break:strict;text-autospace:normal}h1,h2,p{margin:0}h1{font-size:20px;line-height:1.4}h2{font-size:16px;line-height:1.5;text-wrap-style:balance}
+/* 線是格子之間露出來的底色，相鄰的區塊共用一條，不會變成兩條 */
+.main{display:grid;grid-template:auto auto minmax(280px,1fr) minmax(0,1.42fr)/minmax(0,1fr) 340px;gap:1px;height:100dvh;min-height:860px;background:var(--curio-line)}.main>*{min-width:0;padding:16px var(--gap);background:var(--curio-page)}
+.top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-block:8px!important}.top>div{flex:1 1 200px;min-width:0}.top p{overflow:hidden;font-size:14px;color:var(--curio-muted);text-overflow:ellipsis;white-space:nowrap}.top curio-segment{flex:none;width:216px;max-width:none}.top curio-inbox{flex:none}
+.go{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:48px;height:48px;padding:0 16px;border:1px solid var(--curio-accent);border-radius:12px;background:var(--curio-accent);color:var(--curio-on-accent);font:inherit;font-size:16px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color .16s,border-color .16s}.go:hover{background:color-mix(in srgb,var(--curio-accent) 86%,var(--curio-page))}.go.q{padding:0;border-color:var(--curio-line);background:var(--curio-surface);color:inherit}.go.q:hover{border-color:var(--curio-edge)}.go:active{translate:0 1px}.go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}:focus-visible{outline:2px solid var(--curio-accent);outline-offset:2px}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;padding:0!important;background:var(--curio-line)!important}.nums curio-kpi{max-width:none;height:124px;padding:12px var(--gap);background:var(--curio-page);--big:28px}
+.side{grid-row:2/5;grid-column:2;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:1px;padding:0!important;background:var(--curio-line)!important}.side>section{padding:16px var(--gap);overflow:auto;background:var(--curio-page)}
+section>h2{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}h2 small{font-size:14px;font-weight:400;color:var(--curio-muted)}curio-series,curio-datatable,curio-recap,curio-alerts{max-width:none}.chart,.list{display:flex;flex-direction:column}.chart curio-series,.list curio-datatable{flex:1;min-height:0}.list{min-height:420px}
+.tips{display:grid;margin:0;padding:0;list-style:none}.tips li{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:0 12px;align-items:baseline;padding:8px 0}.tips li+li{border-top:1px solid var(--curio-line)}.tips i{width:8px;height:8px;border-radius:50%;background:var(--curio-edge)}.tips i.warn{background:#b45309}:root.dark .tips i.warn{background:#fbbf6b}.tips time{font-variant-numeric:tabular-nums}.tips :is(small,time){font-size:14px;color:var(--curio-muted)}.tips small{grid-column:2/-1}
+/* 左側選單切換畫面：同一批資料，只留下要看的那一塊 */
+.main:not([data-view="總覽"]) :is(.nums,.chart,.list,.side){display:none}.main:not([data-view="總覽"]){grid-template:auto minmax(0,1fr)/minmax(0,1fr)}.main[data-view="站點"] .list,.main[data-view="騎乘"] .chart{display:flex}.main[data-view="待處理"] .side{display:grid;grid-area:auto}
+@media(max-width:1000px){.top>div{flex-basis:160px}.top curio-segment{width:180px}.main{height:auto;min-height:0;grid-template:none/minmax(0,1fr)}.nums curio-kpi{height:148px!important}.side{grid-row:auto;grid-column:auto;order:3;grid-template-rows:auto}.main>.top{order:1}.nums{order:2}.list{order:4;height:560px}.chart{order:5;height:340px}}
+@media(max-width:640px){:root{--gap:16px}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.nums curio-kpi{--big:24px}.top>div{flex-basis:100%}.top curio-segment{flex:1 1 100%;width:auto}}
+/* 元件都載好才一起出現，載入途中不會一塊一塊往下推；六秒還沒好就先顯示 */
+:root:not([data-ready]) body{visibility:hidden;animation:ready 0s 6s forwards!important}@keyframes ready{to{visibility:visible}}
+</style>
+</head>
+<body>
+<curio-sidebar id="nav" flat value="總覽">
+<div class="main" data-view="總覽">
+  <header class="top"><div><h1 id="name">調度中心</h1><p id="when" role="status"></p></div>
+    <curio-segment id="area" plain label="區域" options="全部,東岸,西岸" value="全部"></curio-segment>
+    <curio-inbox id="bell"></curio-inbox>
+    <button class="go q" id="sun" type="button"></button>
+    <button class="go" id="send" type="button">派一台調度車</button>
+  </header>
+  <div class="nums">
+    <curio-kpi id="rides" plain fill label="今天騎乘" unit="趟" better="up"></curio-kpi>
+    <curio-kpi id="bikes" plain fill label="可借車輛" unit="台" better="up"></curio-kpi>
+    <curio-kpi id="broken" plain fill label="等修理" unit="台" better="down"></curio-kpi>
+    <curio-kpi id="ontime" plain fill label="準時歸還" unit="%" better="up"></curio-kpi>
+  </div>
+  <section class="chart"><h2>每小時騎乘<small id="peak"></small></h2><curio-series id="hours" plain fill label="每小時騎乘" unit="趟"></curio-series></section>
+  <section class="list"><h2>站點<small id="sum" role="status"></small></h2><curio-datatable id="stations" flat dense fill></curio-datatable></section>
+  <div class="side">
+    <section aria-label="等你處理"><curio-recap id="todo" flat plain></curio-recap></section>
+    <section><h2>提醒</h2><ul class="tips" id="tips"></ul></section>
+  </div>
+</div>
+</curio-sidebar>
+
+<script src="../effects/core.js"></script>
+<script src="../components/ui.js"></script>
+<script src="../components/sidebar.js"></script>
+<script src="../components/segment.js"></script>
+<script src="../components/ago.js"></script>
+<script src="../components/inbox.js"></script>
+<script src="../components/kpi.js"></script>
+<script src="../components/series.js"></script>
+<script src="../components/datatable.js"></script>
+<script src="../components/recap.js"></script>
+<script>
+const $ = s => document.querySelector(s), root = document.documentElement, M = 6e4, now = new Date().setHours(14, 0, 0, 0), sum = (L, f) => L.reduce((n, x) => n + f(x), 0);
+// 示範資料：固定的亂數，每次打開都一樣。每一站各自記，畫面上的總計都從篩選後的站點加出來
+let seed = 11; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, HOUR = 14;
+const SHAPE = [1, 0, 0, 0, 0, 1, 4, 12, 20, 11, 7, 8, 13, 10, 8, 9, 13, 21, 24, 16, 10, 7, 4, 2], day = k => SHAPE.map(v => Math.round(v * k * (.8 + rand() * .4)));
+const STOPS = [['渡船頭', '東岸', 24, 2, 0], ['河濱公園北', '東岸', 30, 21, 1], ['舊鐵橋', '東岸', 18, 9, 0], ['市集廣場', '東岸', 28, 0, 2], ['圖書館前', '東岸', 20, 12, 0], ['河濱公園南', '東岸', 26, 25, 1], ['水岸住宅', '西岸', 16, 7, 0], ['體育場', '西岸', 32, 14, 3], ['碼頭倉庫', '西岸', 22, 20, 0], ['中學側門', '西岸', 18, 3, 0], ['西岸車站', '西岸', 36, 17, 1], ['花市', '西岸', 14, 6, 0]]
+  .map(([name, area, size, bikes, broken]) => { const k = .5 + rand(), today = day(k), back = sum(today.slice(0, HOUR), v => v); return { name, area, size, bikes, broken, today, last: day(k * .94), back, late: Math.round(back * (.02 + rand() * .06)), was: .02 + rand() * .06 }; });
+const state = s => s.bikes < 4 ? 1 : s.size - s.bikes < 4 ? 2 : 0;
+
+const NAV = $('#nav'), menu = left => [['總覽', 'grid'], ['站點', 'M12 21s7-6.500 7-11a7 7 0 0 0-14 0c0 4.500 7 11 7 11zM12 7.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z'], ['騎乘', 'chart'], ['待處理', 'bell', left]];
+NAV.items = menu(4); if (innerWidth < 1000) NAV.setAttribute('collapsed', '');
+// 內容區裡的元件也會送出 change，只認側欄自己的
+NAV.addEventListener('change', e => { if (e.target !== NAV) return; $('.main').dataset.view = e.detail.value; $('#name').textContent = e.detail.value === '總覽' ? '調度中心' : e.detail.value; });
+$('#stations').labels = { cols: [{ name: '站點' }, { name: '區域' }, { name: '可借', type: 'num' }, { name: '空位', type: 'num' }, { name: '今天騎乘', type: 'num' }, { name: '狀態', type: 'state', states: ['正常', '快沒車', ['快滿了', 'warn']] }], find: '搜尋站點', actions: ['匯出'] };
+
+const show = () => {
+  const area = $('#area').getAttribute('value'), L = STOPS.filter(s => area === '全部' || s.area === area), rides = sum(L, s => s.back), late = sum(L, s => s.late), pct = (n, all) => all ? +((1 - n / all) * 100).toFixed(1) : '', before = sum(L, s => sum(s.last.slice(0, HOUR), v => v));
+  const put = (id, value, prev, data) => { const e = $(id); e.setAttribute('value', value); e.setAttribute('prev', prev); e.data = data; }, hourly = f => Array.from({ length: 24 }, (_, h) => sum(L, s => s[f][h]));
+  const today = hourly('today'), last = hourly('last'), bikes = sum(L, s => s.bikes), broken = sum(L, s => s.broken);
+  // 比率用篩選後的數量算，不拿各站的百分比平均；最後才四捨五入
+  put('#rides', rides, before, today.slice(0, HOUR)); put('#bikes', bikes, bikes - 6, [9, 8, 7, 5, 4, 5, 6].map((v, i) => bikes + v - 6 + i % 2)); put('#broken', broken, broken + 1, [2, 2, 1, 3, 2, 1, 0].map(v => broken + v)); put('#ontime', pct(late, rides), pct(sum(L, s => s.was * sum(s.last.slice(0, HOUR), v => v)), before), [94, 95, 95, 96, 95, 96, 95]);
+  const hours = $('#hours'); hours.labels = today.map((_, h) => `${h} 時`); hours.data = [['今天', '', today.map((v, h) => h < HOUR ? v : null)], ['上週同一天', '', last, 'prev']];
+  const top = Math.max(...today.slice(0, HOUR)); $('#peak').textContent = `最忙 ${today.indexOf(top)} 時，${top} 趟`;
+  $('#stations').data = L.map(s => [s.name, s.area, s.bikes, s.size - s.bikes, s.back, state(s)]); $('#sum').textContent = `${L.length} 站，${sum(L, s => state(s) ? 1 : 0)} 站要注意${L.length < STOPS.length ? `；沒算${area === '東岸' ? '西岸' : '東岸'}的 ${STOPS.length - L.length} 站` : ''}`;
+};
+$('#area').addEventListener('change', show);
+
+$('#todo').items = [
+  { id: 'a', state: 'need', title: '市集廣場一台車都沒有', note: '再 20 分鐘就是放學時間', at: now - 12 * M, actions: ['調 8 台過去', '先不用'] },
+  { id: 'b', state: 'need', title: '河濱公園南只剩 1 個空位', note: '還有 6 個人正往那裡騎', at: now - 19 * M, actions: ['移走 10 台', '先不用'] },
+  { id: 'c', state: 'need', title: '體育場 3 台車煞車異常', note: '已經鎖住，不會再借出去', at: now - 41 * M, actions: ['派人去修'] },
+  { id: 'd', state: 'fail', title: '夜間對帳沒跑完', note: '付款服務逾時', at: now - 380 * M, actions: ['重跑'] },
+  { id: 'e', state: 'done', title: '早班調度車回報 22 台到位', at: now - 95 * M }, { id: 'f', state: 'done', title: '花市站換好電池', at: now - 160 * M }
+];
+// 處理完一件，站點的車數、上面的指標和選單上的件數一起變
+const move = (name, n) => { const s = STOPS.find(s => s.name === name); s.bikes = Curio.clamp(s.bikes + n, 0, s.size); }; let left = 4, back;
+const when = `${new Date().getMonth() + 1} 月 ${new Date().getDate()} 日 ${HOUR}:00 的資料`, say = t => { clearTimeout(back); $('#when').textContent = t; if (t !== when) back = setTimeout(say, 8000, when); };
+$('#todo').act = async (id, action) => { await new Promise(r => setTimeout(r, 400)); if (action !== '先不用') { if (id === 'a') move('市集廣場', 8); if (id === 'b') move('河濱公園南', -10); show(); } NAV.items = menu(--left); NAV.redraw(); };
+$('#send').addEventListener('click', () => { const room = s => s.bikes / s.size, order = [...STOPS].sort((a, b) => room(a) - room(b)), to = order[0], from = order.at(-1), n = Math.min(8, from.bikes, to.size - to.bikes); move(from.name, -n); move(to.name, n); show(); say(`已派車：${from.name} → ${to.name}，${n} 台`); });
+$('#tips').innerHTML = [['warn', '西岸自行車道封閉', '到 18:00，繞行河堤下層', '13:34'], ['', '明天早上可能下雨', '預估騎乘少三成', '12:50'], ['', '新的停車柱明天進場', '西岸車站，加 12 個', '10:40']].map(([c, t, s, m]) => `<li><i class="${c}"></i><b>${t}</b><time>${m}</time><small>${s}</small></li>`).join('');
+$('#bell').items = [{ id: 1, title: '調度車 3 號出發了', text: '往市集廣場，載 8 台', time: Date.now() - 4 * M, icon: 'right' }, { id: 2, title: '體育場的回報', text: '現場有人說剎車怪怪的', time: Date.now() - 44 * M, icon: 'chat' }, { id: 3, title: '上週的報表好了', text: '', time: Date.now() - 700 * M, icon: 'file', read: true }];
+say(when);
+
+const paint = () => { const on = root.classList.contains('dark'); $('#sun').innerHTML = Curio.icon(on ? 'sun' : 'moon'); $('#sun').setAttribute('aria-label', on ? '換成淺色' : '換成深色'); };
+$('#sun').addEventListener('click', () => Curio.reveal($('#sun'), () => { const on = root.classList.toggle('dark'); try { localStorage.setItem('curiobox-light', on ? '' : '1'); } catch {} paint(); }));
+SYSTEM.addEventListener('change', () => { if (chosen() === null) { tone(); paint(); } });
+paint(); show(); root.dataset.ready = '';
+</script>
+</body>
+</html>

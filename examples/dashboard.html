@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>儀表板範例：晴日選物（虛構的線上小店）</title>
+<link rel="icon" type="image/svg+xml" href="../brand/icon.svg">
+<style>
+/* 整頁只有一個色相：營收在每張圖都是同一個藍，其他一律中性色，正在看的那一筆才亮 */
+:root{--curio-scheme:dark;color-scheme:var(--curio-scheme);--curio-accent:light-dark(#2a66d8,#8ab6ff);--curio-on-accent:light-dark(#fff,#081020);--curio-ink:light-dark(#161c2e,#f1f5fc);--curio-muted:light-dark(#556078,#aeb7c8);--ink:var(--curio-ink);--mute:var(--curio-muted);--bg:light-dark(#eef1f8,#07090f)}:root.light{--curio-scheme:light}
+*{box-sizing:border-box}@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 34%,transparent) transparent}}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-button{display:none}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:none}::-webkit-scrollbar-thumb{min-height:36px;border:3px solid transparent;border-radius:5px;background:color-mix(in srgb,currentColor 32%,transparent) content-box}::-webkit-scrollbar-thumb:hover{border-width:2px;background-color:color-mix(in srgb,currentColor 60%,transparent)}
+h1,h2,h3{text-wrap-style:balance}p{text-wrap-style:pretty}body{margin:0;line-break:strict;text-autospace:normal;min-height:100vh;color:var(--ink);font:16px/1.6 system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;background:var(--bg)}
+body::before{content:"";position:fixed;z-index:-1;inset:0;background:radial-gradient(70% 52% at 78% -8%,light-dark(rgb(126 164 255/.42),rgb(86 132 255/.42)),transparent 70%),radial-gradient(56% 46% at 4% 30%,light-dark(rgb(178 160 255/.3),rgb(74 62 190/.3)),transparent 72%),radial-gradient(90% 60% at 50% 118%,light-dark(rgb(255 196 160/.36),rgb(40 92 170/.34)),transparent 70%),var(--bg)}
+main{max-width:1760px;margin:auto;padding:28px max(16px,2.4vw) 48px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-bottom:22px}h1{margin:0;font-size:28px;line-height:1.25}.who{flex:1 1 260px}.who p{margin:2px 0 0;color:var(--mute);font-size:14px}.who span{padding:1px 9px;margin-inline-start:6px;border-radius:99px;font-size:13px;background:light-dark(rgb(18 28 56/.08),rgb(255 255 255/.11));white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.tools curio-tabs{width:auto;flex:none}
+#own{position:fixed;inset:auto;margin:0;width:min(330px,calc(100vw - 24px));padding:16px;border:1px solid light-dark(rgb(18 28 56/.14),rgb(255 255 255/.24));border-radius:20px;color:var(--ink);background:light-dark(rgb(250 251 255/.96),rgb(22 25 35/.94));-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 20px 50px light-dark(rgb(18 28 56/.2),rgb(0 0 0/.55))}
+curio-dash{--w:none}curio-dash>*{--w:none}curio-kpi{--big:28px}footer{margin-top:22px;color:var(--mute);font-size:14px}footer a{color:inherit}
+@media(max-width:560px){main{padding-top:20px}.tools{width:100%}.tools curio-tabs{flex:1 1 100%}}
+/* 元件都載好才一起出現，載入途中不會一塊一塊往下推；六秒還沒好就先顯示 */
+:root:not([data-ready]) :is(main){visibility:hidden;animation:ready 0s 6s forwards!important}@keyframes ready{to{visibility:visible}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="who"><h1>晴日選物</h1><p><time id="when"></time><span>示範資料，虛構的線上小店</span></p></div>
+  <div class="tools">
+    <curio-tabs id="range" look="nightglass" options="7 天,30 天,90 天" value="30 天"></curio-tabs>
+    <curio-button id="pick" look="nightglass" kind="second" icon="calendar">自訂日期</curio-button>
+    <curio-button id="arrange" look="nightglass" kind="second" icon="grid" only label="調整版面"></curio-button>
+    <curio-button id="sun" look="nightglass" kind="second" icon="sun" only label="換深淺色"></curio-button>
+    <curio-button id="export" look="nightglass" icon="download">匯出</curio-button>
+  </div>
+</header>
+<div id="own" popover data-align="end"><curio-daterange plain></curio-daterange></div>
+
+<curio-dash id="board" cols="12" row="86" gap="16" wide="920">
+  <curio-kpi slot="revenue" plain fill label="營收" unit="元" better="up"></curio-kpi>
+  <curio-kpi slot="orders" plain fill label="訂單" unit="筆" better="up"></curio-kpi>
+  <curio-kpi slot="basket" plain fill label="平均客單" unit="元" better="up"></curio-kpi>
+  <curio-kpi slot="returns" plain fill label="退貨率" unit="%" better="down"></curio-kpi>
+  <curio-series slot="trend" plain fill label="每日營收" unit="元" sync="shop"></curio-series>
+  <curio-share slot="source" plain fill kind="ring" label="營收來源" unit="元"></curio-share>
+  <curio-funnel slot="path" plain fill label="從看過到付款" unit="筆"></curio-funnel>
+  <curio-bars slot="goods" plain fill dir="row" label="商品排行" unit="件" hint=""></curio-bars>
+  <curio-gauge slot="stock" plain fill kind="needle" label="可賣天數" unit="天" min="0" max="60"></curio-gauge>
+  <curio-datatable slot="recent" fill panel="#order" label="最近訂單"></curio-datatable>
+</curio-dash>
+<footer>這一頁全部用 <a href="../">curiobox</a> 的元件組成。卡片裡的數字由程式產生，不代表任何真實店家。</footer>
+</main>
+<curio-sheet id="order" bare></curio-sheet>
+
+<script src="../effects/core.js"></script>
+<script src="../components/ui.js"></script>
+<script src="../components/dash.js"></script>
+<script src="../components/kpi.js"></script>
+<script src="../components/series.js"></script>
+<script src="../components/bars.js"></script>
+<script src="../components/share.js"></script>
+<script src="../components/funnel.js"></script>
+<script src="../components/gauge.js"></script>
+<script src="../components/datatable.js"></script>
+<script src="../components/sheet.js"></script>
+<script src="../components/daterange.js"></script>
+<script src="../components/tabs.js"></script>
+<script src="../components/button.js"></script>
+<script src="../looks/tabs/nightglass.js"></script>
+<script src="../looks/button/nightglass.js"></script>
+<script src="../looks/tabs/porcelain.js"></script>
+<script src="../looks/button/porcelain.js"></script>
+<script>
+const $ = s => document.querySelector(s), at = name => $(`[slot=${name}]`), DAY = 864e5;
+const today = new Date(new Date().toDateString()), add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n), short = d => `${d.getMonth() + 1}/${d.getDate()}`;
+
+// 總計都從選到的日期重新加，比率用加總後的數量相除，最後才四捨五入；分母是 0 就給空的，指標卡會寫「沒有資料」
+// 示範資料：固定的亂數，每次打開都一樣；週末較旺，月底有一波活動
+let seed = 20; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, SPAN = 400;
+const log = Array.from({ length: SPAN }, (_, i) => {
+  const date = add(today, i - SPAN + 1), week = [1.24, .86, .82, .9, .98, 1.12, 1.34][date.getDay()], sale = 1 + .55 * Math.exp(-(((date.getDate() - 24) / 2.6) ** 2));
+  const orders = Math.round(38 * (1 + i / SPAN * .5) * week * sale * (.86 + rand() * .28)), basket = 1080 + 140 * Math.sin(i / 23) + rand() * 160;
+  return { date, orders, revenue: Math.round(orders * basket), back: Math.round(orders * (.026 + rand() * .022)) };
+});
+const sum = (rows, key) => rows.reduce((n, r) => n + r[key], 0);
+const GOODS = [['手沖濾杯組', .27], ['亞麻圍裙', .19], ['陶製小碗（兩入）', .165], ['黃銅書籤', .115], ['香氛蠟燭', .09], ['帆布提袋', .07]], SOURCES = [['搜尋', .38], ['老客人回購', .246], ['社群', .162], ['電子報', .109], ['合作店家', .083]];
+
+const board = $('#board');
+board.items = [
+  { id: 'revenue', x: 0, y: 0, w: 3, h: 2, half: true }, { id: 'orders', x: 3, y: 0, w: 3, h: 2, half: true }, { id: 'basket', x: 6, y: 0, w: 3, h: 2, half: true }, { id: 'returns', x: 9, y: 0, w: 3, h: 2, half: true },
+  { id: 'trend', t: '每日營收', x: 0, y: 2, w: 8, h: 5 }, { id: 'source', t: '營收來源', x: 8, y: 2, w: 4, h: 5 },
+  { id: 'path', t: '從看過到付款', x: 0, y: 7, w: 6, h: 4, tall: 7 }, { id: 'goods', t: '商品排行', note: '點一根當基準', x: 6, y: 7, w: 6, h: 4 },
+  { id: 'stock', t: '庫存還能賣幾天', note: '濾杯組', x: 0, y: 11, w: 4, h: 4 }, { id: 'recent', x: 4, y: 11, w: 8, h: 4, bare: true }
+];
+
+let shown = [];
+const card = (name, now, before, points) => { const e = at(name); e.setAttribute('value', now); e.setAttribute('prev', before); e.data = points; };
+const show = (from, to) => {
+  const a = Math.max(0, Math.round((from - log[0].date) / DAY)), b = Math.min(SPAN - 1, Math.round((to - log[0].date) / DAY)), n = b - a + 1, now = log.slice(a, b + 1), past = log.slice(Math.max(0, a - n), a); shown = now;
+  const rev = sum(now, 'revenue'), ord = sum(now, 'orders'), pre = sum(past, 'revenue'), pord = sum(past, 'orders'), per = (a, b, d = 0) => b ? +(a / b).toFixed(d) : '', rate = rows => per(sum(rows, 'back') * 100, sum(rows, 'orders'), 1);
+  card('revenue', rev, pre, now.map(r => r.revenue)); card('orders', ord, pord, now.map(r => r.orders)); card('basket', per(rev, ord), per(pre, pord), now.map(r => per(r.revenue, r.orders))); card('returns', rate(now), rate(past), now.map(r => per(r.back * 100, r.orders, 1)));
+  const trend = at('trend'); trend.labels = now.map(r => short(r.date)); trend.data = [['本期', '#8ab6ff', now.map(r => r.revenue)], ['上一期', '', past.map(r => r.revenue), 'prev']];
+  const parts = SOURCES.map(([name, k], i) => [name, Math.round(rev * (k + Math.sin(n + i * 2) * .012))]); parts[1][1] += rev - parts.reduce((t, x) => t + x[1], 0); at('source').data = parts;
+  at('path').data = [['看過商品', Math.round(ord * (4.6 + Math.sin(n) * .2))], ['加入購物車', Math.round(ord * 2.3)], ['填寫資料', Math.round(ord * 1.52)], ['完成付款', ord]];
+  const goods = GOODS.slice(0, 5).map(([name, k], i) => [name, Math.round(ord * k * (1 + Math.sin(n / 5 + i) * .07))]); at('goods').data = [...goods, ['其他商品', ord - goods.reduce((t, x) => t + x[1], 0)]];
+  const stock = at('stock'); stock.data = [[0, 14, 'bad'], [14, 28, 'warn'], [28, 60, 'ok']]; stock.setAttribute('value', Math.max(3, Math.round(620 / Math.max(1, ord / n * GOODS[0][1]) * .62)));
+  $('#when').textContent = `${short(now[0].date)} 到 ${short(now.at(-1).date)}，共 ${n} 天，退貨的訂單也算在內`;
+};
+
+const recent = at('recent');
+recent.labels = { head: ['訂單', '商品', '狀態', '金額'], unit: '元', states: ['已出貨', ['準備中', 'ok'], '已退貨', ['晚了一天', 'warn']], find: '搜尋訂單或商品' };
+recent.data = Array.from({ length: 9 }, (_, i) => [`A${String(3187 - i * 3)}`, GOODS[(i * 5 + 1) % 6][0], [1, 1, 0, 3, 0, 2, 0, 0, 0][i], [1680, 920, 2340, 480, 1120, 760, 1980, 640, 1450][i]]);
+
+const last = n => show(add(today, 1 - n), today);
+$('#range').addEventListener('change', e => last(parseInt(e.detail.value)));
+$('#pick').addEventListener('action', () => { const own = $('#own'); if (own.matches(':popover-open')) own.hidePopover(); else Curio.place($('#pick'), own); });
+const dates = $('#own curio-daterange'); dates.setAttribute('value', `${short(add(today, -13))} 到 ${short(today)}`);
+dates.addEventListener('change', e => { const from = +e.detail.from > +today ? new Date(e.detail.from.getFullYear() - 1, e.detail.from.getMonth(), e.detail.from.getDate()) : e.detail.from, to = +e.detail.to > +today ? today : e.detail.to; if (from <= to && from > log[0].date) show(from, to); });
+$('#arrange').addEventListener('action', () => { const on = board.toggleAttribute('edit'); $('#arrange').setAttribute('kind', on ? 'primary' : 'second'); $('#arrange').setAttribute('label', on ? '完成調整' : '調整版面'); });
+$('#export').addEventListener('action', () => {
+  const text = '\ufeff日期,營收,訂單,退貨\n' + shown.map(r => `${r.date.getFullYear()}-${String(r.date.getMonth() + 1).padStart(2, '0')}-${String(r.date.getDate()).padStart(2, '0')},${r.revenue},${r.orders},${r.back}`).join('\n'), a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = '晴日選物-示範資料.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+// 款式的顏色是固定的，換成淺色時改用適合淺底的那一款
+const styled = document.querySelectorAll('.tools [look]'), paint = () => { const on = document.documentElement.classList.contains('light'); styled.forEach(e => e.setAttribute('look', on ? 'porcelain' : 'nightglass')); $('#sun').setAttribute('icon', on ? 'moon' : 'sun'); $('#sun').setAttribute('label', on ? '換成深色' : '換成淺色'); };
+$('#sun').addEventListener('action', () => Curio.reveal($('#sun'), () => { document.documentElement.classList.toggle('light'); paint(); }));
+try { document.documentElement.classList.toggle('light', !!localStorage.getItem('curiobox-light')); } catch {}
+paint();
+last(30);
+document.documentElement.dataset.ready = '';
+</script>
+</body>
+</html>

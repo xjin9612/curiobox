@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>今天範例：一天的行程</title>
+<link rel="icon" type="image/svg+xml" href="../brand/icon.svg">
+<style>
+/* 顏色只留給行程本身；月曆、日期列都用同一個墨色 */
+:root{--curio-scheme:light;color-scheme:var(--curio-scheme);--curio-accent:light-dark(#26324d,#eef1f7);--curio-on-accent:light-dark(#fff,#12151d);--ink:light-dark(#171d2c,#f1f3f8);--mute:light-dark(#545f76,#b4bac7);--bg:light-dark(#eef0f4,#0d0f14);--curio-ink:var(--ink);--curio-muted:var(--mute)}:root.dark{--curio-scheme:dark}
+*{box-sizing:border-box;margin:0}@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 34%,transparent) transparent}}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-button{display:none}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:none}::-webkit-scrollbar-thumb{min-height:36px;border:3px solid transparent;border-radius:5px;background:color-mix(in srgb,currentColor 32%,transparent) content-box}::-webkit-scrollbar-thumb:hover{border-width:2px;background-color:color-mix(in srgb,currentColor 60%,transparent)}h1,h2,h3{text-wrap-style:balance}p{text-wrap-style:pretty}body{line-break:strict;text-autospace:normal;min-height:100vh;color:var(--ink);font:16px/1.6 system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;background:var(--bg)}
+body::before{content:"";position:fixed;z-index:-1;inset:0;background:radial-gradient(70vw 60vh at 0 0,light-dark(rgb(196 214 246/.6),rgb(52 74 132/.4)),transparent 72%),radial-gradient(60vw 60vh at 100% 100%,light-dark(rgb(246 218 196/.5),rgb(120 74 46/.3)),transparent 72%),var(--bg)}
+main{max-width:960px;margin:auto;padding:28px 16px 48px}header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:20px}header>div{flex:1 1 104px}h1{font-size:28px;line-height:1.25}header p,footer{color:var(--mute);font-size:14px}footer{margin-top:24px}footer a{color:inherit}
+.day{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:16px;align-items:start}.day>div{display:grid;gap:16px;min-width:0}curio-weekstrip,curio-daylist,curio-calendar{--w:none}.day>aside{position:sticky;top:16px}@media(max-width:860px){.day{grid-template-columns:minmax(0,1fr)}.day>aside{position:static}}
+.go{min-height:44px;padding:0 20px;border:1px solid light-dark(rgb(18 28 56/.18),rgb(255 255 255/.24));border-radius:12px;background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.08));color:inherit;font:inherit;font-weight:600;cursor:pointer;touch-action:manipulation}.go:hover{background:light-dark(#fff,rgb(255 255 255/.16))}.go.main{border-color:transparent;background:var(--curio-accent);color:var(--curio-on-accent)}.go.main:hover{background:color-mix(in srgb,var(--curio-accent) 88%,var(--bg))}:focus-visible{outline:2px solid var(--curio-accent);outline-offset:3px}
+#new{width:min(420px,100vw - 32px);margin:auto;padding:24px;border:1px solid light-dark(rgb(18 28 56/.14),rgb(255 255 255/.2));border-radius:28px;color:var(--ink);background:light-dark(#fafbfe,#1b1e27);box-shadow:0 24px 64px rgb(0 0 0/.28)}#new::backdrop{background:light-dark(rgb(40 52 88/.3),rgb(5 9 18/.5))}#new h2{font-size:20px;line-height:1.35}#new .end{display:flex;justify-content:flex-end;gap:12px}#new form{display:grid;gap:16px}#new label{display:block;margin-bottom:8px;font-weight:600}#new input{width:100%;height:50px;padding:0 16px;border:1.5px solid color-mix(in srgb,var(--ink) 44%,transparent);border-radius:12px;background:none;color:inherit;font:inherit}#new curio-duration{--w:none}#new small{display:block;min-height:24px;color:light-dark(#b3261e,#ffa69e);font-size:14px}
+/* 元件都載好才一起出現；六秒還沒好就先顯示 */
+:root:not([data-ready]) main{visibility:hidden;animation:ready 0s 6s forwards}@keyframes ready{to{visibility:visible}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>今天</h1><p>示範資料，虛構的行程</p></div><button class="go" id="sun" type="button" aria-pressed="false">深色</button><button class="go main" id="more" type="button">排一件</button></header>
+<div class="day">
+  <div><curio-weekstrip id="week"></curio-weekstrip><curio-daylist id="list"></curio-daylist></div>
+  <aside><curio-calendar id="month" single start="1"></curio-calendar></aside>
+</div>
+<footer>這一頁全部用 <a href="../">curiobox</a> 的元件組成。換日期時三個元件一起換，勾掉一件，日期外圍的圈跟著走。</footer>
+</main>
+<dialog id="new" aria-labelledby="new-t"><form novalidate><h2 id="new-t">排一件</h2><div><label for="what">要做什麼</label><input id="what" autocomplete="off" aria-describedby="oops"><small id="oops" role="status"></small></div><curio-duration id="long" plain label="要花多久" value="1800"></curio-duration><div class="end"><button class="go" id="no" type="button">取消</button><button class="go main">排進去</button></div></form></dialog>
+
+<script src="../effects/core.js"></script>
+<script src="../components/ui.js"></script>
+<script src="../components/weekstrip.js"></script>
+<script src="../components/daylist.js"></script>
+<script src="../components/calendar.js"></script>
+<script src="../components/duration.js"></script>
+<script>
+const $ = s => document.querySelector(s), D = Curio.dates, P = D.plan, DAY = 1440, BLUE = 'light-dark(#2563b8,#7fb0ff)', GREEN = 'light-dark(#1f7a52,#6fd0a0)', RUST = 'light-dark(#b4561f,#f0a36b)';
+const list = $('#list'), week = $('#week'), month = $('#month'), box = $('#new'), what = $('#what'), long = $('#long'), today = P.dn(D.day());
+// 前後三週的假行程：平日每天照一種樣板，過去的都做完了；今天的照現在的時刻排，清晨四點到傍晚六點半打開時有一件正在做
+const PLANS = [[['站會', 540, 30], ['寫規格', 600, 120, BLUE], ['午餐', 720, 60, GREEN], ['訪談', 840, 60, RUST]], [['回信', 570, 60], ['跑步', 1110, 60, GREEN]], [['週會', 600, 60], ['畫線稿', 660, 90, BLUE], ['對稿', 870, 60, RUST], ['整理發票', 960, 30]]];
+const items = []; for (let n = -21; n <= 21; n++) { const d = today + n, w = P.day(d).getDay(); if (!n || w === 0 || w === 6) continue; PLANS[(d % 3 + 3) % 3].forEach(([title, at, len, color], i, all) => items.push({ id: `${n}-${i}`, title, start: P.stamp(d * DAY + at), end: P.stamp(d * DAY + at + len), color, done: n < 0 && (n % 4 || i < all.length - 1) })); }
+{ const t = new Date(), now = Curio.clamp(Math.floor((t.getHours() * 60 + t.getMinutes()) / 5) * 5, 240, 1080), at = (a, b) => ({ start: P.stamp(today * DAY + now + a), end: P.stamp(today * DAY + now + b) }); items.push({ id: 'a', title: '澆花、倒垃圾', ...at(-150, -120), done: true }, { id: 'b', title: '回覆場地的信', ...at(-100, -45), done: true }, { id: 'c', title: '寫展覽的導覽稿', note: '每一件作品兩句話，先寫再刪', color: BLUE, ...at(-25, 35), steps: [{ title: '列出八件作品', done: true }, { title: '寫第一版', done: true }, '唸一遍，刪掉拗口的'] }, { id: 'd', title: '跟攝影師通電話', color: RUST, ...at(80, 110) }, { id: 'e', title: '挑照片', color: BLUE, ...at(120, 200) }); }
+let day = D.iso(D.day()), now = day, slot = null;
+// 一天幾件、幾小時、做完幾件，三個元件都從同一份算；跨午夜的兩天都算
+const count = () => { const load = {}, rings = {}; for (const x of items) { const a = P.clean(x); for (let d = Math.floor(a.s / DAY); d * DAY < a.e; d++) { const k = P.iso(d); (load[k] ||= [0, 0])[0]++; load[k][1] += (Math.min(a.e, (d + 1) * DAY) - Math.max(a.s, d * DAY)) / 60; (rings[k] ||= [0, 0])[1]++; if (x.done) rings[k][0]++; } } month.load = load; week.data = rings; };
+const show = d => { day = d; $('h1').textContent = d === D.iso(D.day()) ? '今天' : `${+d.slice(5, 7)} 月 ${+d.slice(8)} 日`; for (const e of [week, list]) if (e.getAttribute('date') !== d) e.setAttribute('date', d); if (month.value?.from !== d) month.value = d; };
+week.addEventListener('change', e => show(e.detail.date)); month.addEventListener('change', e => { if (month.value?.from) show(month.value.from); });
+list.addEventListener('change', e => { const { type, item } = e.detail, i = items.findIndex(x => x.id === item.id); if (type === 'remove') items.splice(i, 1); else if (i < 0) items.push(item); else items[i] = item; count(); });
+// 空檔與右上角的按鈕都打開同一張；空檔會帶著前後是什麼事
+const open = add => { slot = add; what.value = ''; $('#oops').textContent = ''; long.around = add.around; long.value = Math.min(add.minutes, 30) * 60; box.showModal(); what.focus(); };
+list.addEventListener('add', e => open(e.detail));
+$('#more').onclick = () => { const d = P.parse(day).d * DAY, M = items.map(x => P.clean(x)).filter(v => v.s < d + DAY && v.e > d).sort((a, b) => a.e - b.e), last = M.at(-1), t = new Date(), now = day === D.iso(D.day()) ? Math.ceil((t.getHours() * 60 + t.getMinutes()) / 5) * 5 : 540, s = Math.min(Math.max(last ? last.e : 0, d + now), d + DAY - 30), hm = m => P.stamp(m).slice(11); open({ start: P.stamp(s), minutes: 60, around: { at: hm(s), ...last && { before: [last.title, hm(last.e)] } } }); };
+what.oninput = () => { $('#oops').textContent = ''; long.around = { ...slot.around, title: what.value.trim() || undefined }; };
+const save = () => { const title = what.value.trim(), a = P.clean(slot); if (!title) { $('#oops').textContent = '還沒寫要做什麼'; what.focus(); return; } if (!long.checkValidity() || !+long.value) return; items.push({ id: `n${Date.now()}`, title, start: slot.start, end: P.stamp(a.s + Math.round(long.value / 60)) }); list.items = [...items]; count(); box.close(); };
+$('#no').onclick = () => box.close(); box.onclick = e => { if (e.target === box) box.close(); }; $('#new form').onsubmit = e => { e.preventDefault(); save(); };
+$('#sun').onclick = e => e.currentTarget.setAttribute('aria-pressed', document.documentElement.classList.toggle('dark'));
+list.items = [...items]; count(); show(day);
+// 放著過了午夜：還停在「今天」的跟著換到新的一天，其他的只改標題
+setInterval(() => { const t = D.iso(D.day()); if (t === now) return; const was = now; now = t; show(day === was ? t : day); }, 15e3);
+document.documentElement.dataset.ready = '';
+</script>
+</body>
+</html>

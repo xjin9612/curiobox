@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小工具牆範例：客廳的平板</title>
+<link rel="icon" type="image/svg+xml" href="../brand/icon.svg">
+<style>
+/* 每一塊都是同一種玻璃；顏色只留給天空、正在響的東西和現在這一刻 */
+:root{--curio-scheme:dark;color-scheme:var(--curio-scheme);--curio-accent:light-dark(#22304f,#f3f1ea);--curio-on-accent:light-dark(#fff,#14161c);--ink:light-dark(#161c2e,#f4f2ec);--mute:light-dark(#556078,#b9b7b0);--bg:light-dark(#f1eee8,#0d0c0e);--pane:light-dark(rgb(255 255 255/.66),rgb(24 23 27/.6));--line:light-dark(rgb(18 28 56/.13),rgb(255 255 255/.14));--soft:light-dark(rgb(18 28 56/.07),rgb(255 255 255/.1));--curio-ink:var(--ink);--curio-muted:var(--mute)}:root.light{--curio-scheme:light}
+*{box-sizing:border-box;margin:0}@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 34%,transparent) transparent}}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-button{display:none}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:none}::-webkit-scrollbar-thumb{min-height:36px;border:3px solid transparent;border-radius:5px;background:color-mix(in srgb,currentColor 32%,transparent) content-box}::-webkit-scrollbar-thumb:hover{border-width:2px;background-color:color-mix(in srgb,currentColor 60%,transparent)}h1,h2,h3{text-wrap-style:balance}p{text-wrap-style:pretty}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}:focus-visible{outline:2px solid var(--curio-accent);outline-offset:3px}
+body{line-break:strict;text-autospace:normal;min-height:100vh;color:var(--ink);font:16px/1.6 system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;background:var(--bg)}
+body::before{content:"";position:fixed;z-index:-1;inset:0;background:radial-gradient(66vw 60vh at 100% 0,light-dark(rgb(255 200 150/.62),rgb(196 104 52/.5)),transparent 72%),radial-gradient(50vw 50vh at 0 100%,light-dark(rgb(186 206 240/.6),rgb(52 70 128/.42)),transparent 72%),var(--bg)}
+main{max-width:1760px;margin:auto;padding:28px max(16px,2.4vw) 48px}header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 20px;margin-bottom:20px}h1{font-size:28px;line-height:1.25}header p{color:var(--mute)}
+.go{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--pane)}
+.wall{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}.w{position:relative;display:flex;flex-direction:column;min-width:0;padding:20px;border:1px solid var(--line);border-radius:28px;background:linear-gradient(155deg,rgb(255 255 255/.14),rgb(255 255 255/.02) 45%),var(--pane);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);box-shadow:inset 0 1px 0 rgb(255 255 255/.3),0 12px 28px -8px light-dark(rgb(18 28 56/.16),rgb(0 0 0/.4))}.w h2{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:600;color:var(--mute)}.w>:last-child:not(h2){margin-top:auto}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s7{grid-column:span 7}.w curio-audio,.w curio-panel,.w curio-ringrange,.w curio-dial,.w curio-calendar{--w:none;max-width:none}
+/* 天氣：背景就是現在的天空 */
+.sky{overflow:hidden;color:#fff;border-color:rgb(255 255 255/.2);background:var(--sky);transition:background .4s}.sky h2{position:relative;z-index:1}.sky h2,.sky small{color:rgb(255 255 255/.9)}.sky svg.art{position:absolute;right:0;top:0;width:62%;height:auto;pointer-events:none}.sky .t{position:relative;font-size:clamp(56px,7vw,84px);font-weight:300;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.sky>p{position:relative}.hours{position:relative;padding-top:16px;display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.hours button{display:grid;justify-items:center;gap:4px;min-height:84px;padding:8px 0;border:0;border-radius:16px;background:none;font-size:14px;line-height:1.3;transition:background-color .16s}.hours [aria-pressed=true]{background:rgb(255 255 255/.22)}.hours svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.hours b{font-size:16px}
+/* 鬧鐘：數字最大，其他退後 */
+.clock{font-size:clamp(48px,6vw,68px);font-weight:300;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.alarm{display:flex;align-items:center;gap:12px;padding-top:12px;border-top:1px solid var(--line)}.alarm div{flex:1;min-width:0}.alarm b{display:block;font-size:20px;line-height:1.3;font-variant-numeric:tabular-nums}.alarm small,.w small{color:var(--mute);font-size:14px}.sw{position:relative;flex:none;width:56px;height:44px;padding:0;border:0;background:none}.sw::before{content:"";position:absolute;inset:6px 0;border-radius:16px;background:light-dark(rgb(18 28 56/.24),rgb(255 255 255/.24));transition:background-color .18s}.sw::after{content:"";position:absolute;left:4px;top:10px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.3);transition:translate .2s cubic-bezier(.2,.8,.2,1)}.sw[aria-checked=true]::before{background:#e8843c}.sw[aria-checked=true]::after{translate:24px 0}
+/* 待辦：做完的沉到下面 */
+.todo{display:grid;gap:4px;margin-top:8px;padding:0;list-style:none}.todo label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}.todo input{appearance:none;flex:none;display:grid;place-items:center;width:24px;height:24px;margin:0;border:2px solid light-dark(rgb(18 28 56/.42),rgb(255 255 255/.5));border-radius:50%;cursor:pointer;transition:background-color .16s,border-color .16s}.todo input::after{content:"";width:12px;height:12px;background:var(--curio-on-accent);clip-path:polygon(12% 48%,0 62%,38% 100%,100% 22%,86% 9%,37% 70%);scale:0;transition:scale .18s cubic-bezier(.3,1.5,.5,1)}.todo input:checked{border-color:var(--curio-accent);background:var(--curio-accent)}.todo input:checked::after{scale:1}.todo span{flex:1;min-width:0}.todo :checked+span{color:var(--mute);text-decoration:line-through}.add{display:flex;gap:8px;padding-top:8px}.add input{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font:inherit;color:inherit}.add input::placeholder{color:var(--mute);opacity:1}.add button{flex:none;min-width:44px;height:44px;border:0;border-radius:12px;background:var(--curio-accent);color:var(--curio-on-accent);font-weight:650;padding:0 16px}
+.dial{align-items:center;overflow:hidden}.dial h2{align-self:stretch}.dial curio-dial{position:static;width:100%;min-height:0;height:220px;margin:auto;background:none}.days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:132px;padding-top:16px}.days span{display:grid;grid-template-rows:1fr auto;align-items:end;gap:4px;text-align:center;font-size:13px;line-height:1.3;color:var(--mute)}.days i{display:block;border-radius:8px;background:light-dark(rgb(18 28 56/.16),rgb(255 255 255/.2))}.days span:last-child{color:var(--ink);font-weight:650}.days span:last-child i{background:#e8843c}footer{margin-top:20px;color:var(--mute);font-size:14px}footer a{color:inherit}
+@media(max-width:1020px){.s3,.s4{grid-column:span 6}.s5{grid-column:span 6}.s7,.first{grid-column:span 12}}@media(max-width:640px){.sky .art{top:40px}.wall{gap:12px}.s3,.s4,.s5,.s7{grid-column:span 12}main{padding-top:20px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}@media(prefers-reduced-transparency:reduce){.w{-webkit-backdrop-filter:none;backdrop-filter:none;--pane:light-dark(#faf8f4,#1a191d)}}
+/* 元件都載好才一起出現，載入途中不會一塊一塊往下推；六秒還沒好就先顯示 */
+:root:not([data-ready]) :is(main){visibility:hidden;animation:ready 0s 6s forwards!important}@keyframes ready{to{visibility:visible}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>客廳的平板</h1><p id="day"></p></div><button class="go" id="sun" type="button"></button></header>
+<div class="wall">
+  <section class="w s5 first" aria-label="鬧鐘"><h2>現在<span id="left"></span></h2><p class="clock" id="now" role="timer"></p><div class="alarm"><div><b id="ring"></b><small id="when"></small></div><button class="sw" id="onoff" type="button" role="switch" aria-checked="true" aria-label="鬧鐘"></button></div></section>
+  <section class="w s7 sky" aria-label="天氣"><svg class="art" viewBox="0 0 320 200" aria-hidden="true"></svg><h2>河岸<span id="feel"></span></h2><p class="t" id="deg"></p><p id="sky"></p><div class="hours" role="group" aria-label="接下來幾個小時"></div></section>
+  <section class="w s4" aria-label="睡眠"><h2>睡眠時間</h2><curio-ringrange plain start="23:00" end="06:50" label="上床到起床" style="margin-top:8px"></curio-ringrange></section>
+  <section class="w s4" aria-label="待辦"><h2>今天<span id="count"></span></h2><ul class="todo"></ul><form class="add"><input aria-label="新的待辦" placeholder="還有什麼要做" autocomplete="off"><button type="submit">加入</button></form></section>
+  <section class="w s4 dial" aria-label="冷氣"><h2>冷氣<span id="ac"></span></h2><curio-dial kind="temp" value="25" label="冷氣溫度"></curio-dial></section>
+  <section class="w s5" aria-label="音樂"><h2>正在播</h2><curio-audio plain heading="傍晚的鐘聲" note="在瀏覽器裡現場合成" style="margin-block:auto"></curio-audio></section>
+  <section class="w s4" aria-label="客廳"><h2 style="margin-bottom:12px">客廳</h2><curio-panel plain style="margin-block:auto"><script type="application/json">{"items":[["落地燈","sun",true,"暖白"],["夜燈","moon",false,""],["窗簾","grid",true,"開一半"],["門鈴","bell",true,""]],"data":[["燈光","sun",64],["電視","music",28]]}</script></curio-panel></section>
+  <section class="w s3" aria-label="走路"><h2>走了幾步</h2><p class="clock" id="steps" style="font-size:44px"></p><small id="goal"></small><div class="days" role="img"></div></section>
+</div>
+<footer>這一頁用 <a href="https://github.com/xjin9612/curiobox">curiobox</a> 的元件加上幾塊自己寫的小卡組成。天氣、步數與待辦都是示範資料。</footer>
+</main>
+<script src="../effects/core.js"></script>
+<script src="../components/ui.js"></script>
+<script src="../components/ringrange.js"></script>
+<script src="../components/audio.js"></script>
+<script src="../components/panel.js"></script>
+<script src="../effects/dial.js"></script>
+<script>
+const $ = s => document.querySelector(s), two = n => String(n).padStart(2, '0');
+
+// 深淺：跟收藏頁用同一個記號
+const root = document.documentElement, paint = () => { $('#sun').textContent = root.classList.contains('light') ? '換成深色' : '換成淺色'; };
+try { root.classList.toggle('light', !!localStorage.getItem('curiobox-light')); } catch {}
+$('#sun').onclick = () => Curio.reveal($('#sun'), () => { root.classList.toggle('light'); paint(); }); paint();
+
+// 時鐘與鬧鐘：鬧鐘時間就是睡眠圓環的終點
+const ring = $('curio-ringrange'), sw = $('#onoff');
+const tell = () => {
+  const d = new Date(), [h, m] = ring.getAttribute('end').split(':').map(Number), at = new Date(d); at.setHours(h, m, 0, 0); if (at <= d) at.setDate(at.getDate() + 1);
+  const on = sw.getAttribute('aria-checked') === 'true', n = Math.round((at - d) / 6e4), day = at.getDate() === d.getDate() ? '今天' : '明天';
+  $('#now').textContent = `${two(d.getHours())}:${two(d.getMinutes())}`; $('#day').textContent = `${d.getMonth() + 1} 月 ${d.getDate()} 日，星期${'日一二三四五六'[d.getDay()]}`;
+  $('#ring').textContent = `${two(h)}:${two(m)}`; $('#when').textContent = on ? `${day}響，還有 ${Math.floor(n / 60)} 小時 ${n % 60} 分` : '鬧鐘關著'; $('#left').textContent = d.getHours() < 5 ? '夜深了' : d.getHours() < 11 ? '早安' : d.getHours() < 18 ? '午安' : '晚安';
+};
+sw.onclick = () => { sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') !== 'true'); tell(); }; ring.addEventListener('change', tell); tell(); setInterval(tell, 1000);
+
+// 天氣：選一個小時，天空跟著換
+const ICON = { sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4', cloud: 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.500a4.300 4.300 0 0 1-.5 8.500z', rain: 'M7 15a4 4 0 0 1-.5-8A6 6 0 0 1 18 6.500a4.300 4.300 0 0 1-.5 8.500zM8 18l-1 3M12.500 18l-1 3M17 18l-1 3', moon: 'M20 14.5A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z' };
+const HOURS = [['15 時', 'sun', 27, '晴，風很小', 29], ['16 時', 'cloud', 26, '雲多了一點', 27], ['17 時', 'rain', 23, '會下一陣雨，記得收衣服', 22], ['18 時', 'cloud', 23, '雨停了，雲還在', 23], ['19 時', 'moon', 22, '晴朗，適合散步', 21], ['20 時', 'moon', 21, '月亮出來了', 20]];
+const SKY = { sun: 'linear-gradient(165deg,#2f6fb4,#5f9dcf 60%,#a5712f)', cloud: 'linear-gradient(165deg,#45566e,#647890 60%,#6f7988)', rain: 'linear-gradient(165deg,#2d3a4e,#41556c)', moon: 'linear-gradient(165deg,#171c3c,#333a6e 60%,#5a4470)' };
+const puff = (x, y, s, o) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity="${o}"><circle cx="30" cy="34" r="22"/><circle cx="62" cy="24" r="30"/><circle cx="98" cy="36" r="22"/><rect x="26" y="34" width="76" height="24" rx="12"/></g>`;
+const ART = { sun: '<circle cx="232" cy="66" r="78" fill="#ffd9a0" opacity=".2"/><circle cx="232" cy="66" r="52" fill="#ffd9a0" opacity=".32"/><circle cx="232" cy="66" r="34" fill="#ffe7bd"/>', cloud: puff(150, 34, 1.150, .34) + puff(86, 78, .8, .2), rain: puff(150, 26, 1.150, .3) + Array.from({ length: 14 }, (_, i) => `<path d="M${160 + i * 11} ${106 + i * 23 % 40}l-7 22" stroke="#cfe2f5" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>`).join(''), moon: '<path fill="#fdf3d8" d="M250 34a40 40 0 1 0 22 62 34 34 0 0 1-22-62z"/>' + Array.from({ length: 22 }, (_, i) => `<circle cx="${40 + i * 67 % 260}" cy="${14 + i * 41 % 120}" r="${1 + i % 3 * .5}" fill="#fff" opacity="${.3 + i % 4 * .15}"/>`).join('') };
+const hours = $('.hours'), sky = i => { const [, k, t, say, feel] = HOURS[i]; $('.sky').style.setProperty('--sky', SKY[k]); $('.art').innerHTML = ART[k]; $('#deg').textContent = `${t}°`; $('#sky').textContent = say; $('#feel').textContent = `體感 ${feel}°`; [...hours.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); };
+hours.innerHTML = HOURS.map(([h, k, t], i) => `<button type="button" data-i="${i}" aria-pressed="false"><span>${h}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg><b>${t}°</b></button>`).join(''); hours.onclick = e => { const b = e.target.closest('button'); if (b) sky(+b.dataset.i); }; sky(0);
+
+// 待辦：勾起來的移到最下面，位置用動畫接過去
+let todo = [['收陽台的衣服', false], ['回覆房東的訊息', false], ['買貓砂', true]]; const list = $('.todo');
+const draw = () => { const go = Curio.shift(list.children); list.innerHTML = todo.map(([t, d], i) => [t, d, i]).sort((a, b) => a[1] - b[1]).map(([t, d, i]) => `<li data-k="${Curio.esc(t)}"><label><input type="checkbox" data-i="${i}"${d ? ' checked' : ''}><span>${Curio.esc(t)}</span></label></li>`).join(''); go(list.children); const n = todo.filter(x => !x[1]).length; $('#count').textContent = n ? `還有 ${n} 件` : '都做完了'; };
+list.onchange = e => { const i = +e.target.dataset.i; todo[i][1] = e.target.checked; setTimeout(() => { draw(); list.querySelector(`[data-i="${i}"]`)?.focus({ preventScroll: true }); }, 180); };
+$('.add').onsubmit = e => { e.preventDefault(); const f = e.target.firstElementChild, t = f.value.trim(); if (!t || todo.some(x => x[0] === t)) return; todo.unshift([t, false]); todo = todo.slice(0, 6); f.value = ''; draw(); }; draw();
+
+// 冷氣：比室溫低多少
+const dial = $('curio-dial'), room = () => { const v = +dial.getAttribute('value'); $('#ac').textContent = v >= 27 ? '接近室溫' : `比室溫低 ${+(27.500 - v).toFixed(1)} 度`; }; dial.addEventListener('change', room); room();
+
+const walk = [5200, 7400, 4300, 8900, 6100, 9800, 6420]; $('#steps').textContent = Curio.num(walk.at(-1)); $('#goal').textContent = `離 8,000 步還差 ${Curio.num(8000 - walk.at(-1))} 步`; $('.days').innerHTML = walk.map((n, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return `<span><i style="height:${n / 100}%"></i>${'日一二三四五六'[d.getDay()]}</span>`; }).join(''); $('.days').setAttribute('aria-label', `這七天的步數：${walk.map(n => Curio.num(n)).join('、')}`);
+document.documentElement.dataset.ready = '';
+</script>
+</body>
+</html>
