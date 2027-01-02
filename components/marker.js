@@ -1,0 +1,10 @@
+// <curio-marker color="#ffe27a">  螢光筆；捲到才畫，筆觸有粗細，點一下換顏色；el.text = '一段文字，==要畫的字== 用兩個等號包起來'
+Curio.ui('marker', {
+  props: { color: '#ffe27a' },
+  css: `p{font-size:20px;line-height:1.95}::slotted(*){margin:0}mark{position:relative;color:inherit;background:none;white-space:nowrap;cursor:pointer;isolation:isolate;transition:color .16s calc(var(--d)*1ms + 250ms)}mark.on{color:#15161b;font-weight:650}mark svg{position:absolute;z-index:-1;left:-4px;top:50%;translate:0 -50%;width:calc(100% + 8px);height:1.62em;overflow:visible}mark path{fill:none;stroke:var(--k);stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .75s cubic-bezier(.5,0,.2,1) calc(var(--d)*1ms),stroke .3s;filter:drop-shadow(0 0 9px color-mix(in srgb,var(--k) 55%,transparent))}mark.on path{stroke-dashoffset:0}`,
+  html: el => `<p>${Curio.esc(el.text ?? '好的介面不是功能多，而是==每一步都知道下一步==。與其加說明，不如==把選項拿掉一半==，剩下的自然就清楚了。').replace(/==(.+?)==/g, '<mark>$1</mark>')}</p><small>點標起來的字可以換色</small>`,
+  mount() {
+    const M = this.$$('mark'), C = ['', '#9ff0c0', '#ffb8d2', '#a8d6ff']; M.forEach((m, i) => { m.style.setProperty('--d', 200 + i * 500); m.tabIndex = 0; m.setAttribute('role', 'button'); m.setAttribute('aria-label', m.textContent + '，換顏色'); m.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" stroke-width="17" d="M8 ${11 + i % 3} C28 ${8 - i % 3} 62 ${13 + i % 3} 92 9"/></svg>`); let c = 0; const next = () => { c = (c + 1) % 4; m.style.setProperty('--k', C[c] || this.p('color')); const p = m.querySelector('path'); Curio.move(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 500 }); }; m.onclick = next; m.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } }; }); const io = new IntersectionObserver(e => { if (e.at(-1).isIntersecting) { M.forEach(m => m.classList.add('on')); io.disconnect(); } }, { threshold: .5 }); io.observe(this.$('p')); this.ends.push(() => io.disconnect());
+  },
+  update() { this.$$('mark').forEach(m => m.style.setProperty('--k', this.p('color'))); }
+});

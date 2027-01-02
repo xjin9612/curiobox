@@ -1,0 +1,15 @@
+// <curio-scratch>  刮刮卡；刮掉一半自動全開，也有直接看的按鈕；內容放插槽；事件 reveal
+Curio.ui('scratch', {
+  props: { label: '刮開看看' },
+  css: `.o{position:relative;border-radius:12px;overflow:hidden;height:150px;background:radial-gradient(120% 120% at 20% 0,#fff,#d9d2ff 60%,#ffd3e4);color:#1d1930;display:grid;place-items:center;text-align:center;user-select:none;-webkit-user-select:none}.o b{display:block;font-size:30px;line-height:1.3}.o small{color:#4a4366}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;transition:opacity .35s}canvas.off{opacity:0;pointer-events:none}.r{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:12px}`,
+  html: `<div class="o"><div class="c" inert><slot><b>免運一次</b><small>結帳時輸入 RIVER</small></slot></div><canvas aria-hidden="true"></canvas></div><div class="r"><small role="status"></small><button class="b q" type="button">直接看</button></div>`,
+  mount() {
+    const cv = this.$('canvas'), x = cv.getContext('2d', { willReadFrequently: true }), c = this.$('.c'), b = this.$('.r .b'), say = this.$('small[role]'); let open = false, last = null, n = 0;
+    const foil = () => { const d = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W) return; cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); x.globalCompositeOperation = 'source-over'; const g = x.createLinearGradient(0, 0, W, H); [[0, '#8b93a5'], [.3, '#d9dee8'], [.5, '#9ba3b5'], [.72, '#e8ecf3'], [1, '#868ea0']].forEach(([p, k]) => g.addColorStop(p, k)); x.fillStyle = g; x.fillRect(0, 0, W, H); x.fillStyle = 'rgb(255 255 255/.28)'; for (let i = 0; i < 260; i++) x.fillRect((i * 97) % W, (i * 53) % H, 1.6, 1.6); x.fillStyle = '#2b3040'; x.font = '700 19px system-ui,"Noto Sans TC",sans-serif'; x.textAlign = 'center'; x.fillText(this.p('label'), W / 2, H / 2 + 7); };
+    const reset = () => { open = false; cv.classList.remove('off'); c.inert = true; say.textContent = '用手指或滑鼠橫向刮'; b.textContent = '直接看'; foil(); }, show = () => { if (open) return; open = true; cv.classList.add('off'); c.inert = false; say.textContent = '已刮開'; b.textContent = '重來'; this.emit('reveal', {}); };
+    const rub = e => { const r = cv.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top; x.globalCompositeOperation = 'destination-out'; x.lineWidth = 34; x.lineCap = 'round'; x.beginPath(); x.moveTo(...(last || [X, Y])); x.lineTo(X + .01, Y); x.stroke(); last = [X, Y]; if (++n % 8 === 0) check(); };
+    const check = () => { const D = x.getImageData(0, 0, cv.width, cv.height).data; let z = 0, t = 0; for (let i = 3; i < D.length; i += 4 * 97) { t++; if (!D[i]) z++; } if (z / t > .5) show(); };
+    Curio.drag(cv, { start: e => { last = null; rub(e); }, move: rub, end: () => { check(); }, cancel: () => {} }); b.onclick = () => open ? reset() : show(); let w = 0; const ro = new ResizeObserver(() => { if (cv.clientWidth !== w) { w = cv.clientWidth; if (!open) foil(); } }); ro.observe(cv); this.ends.push(() => ro.disconnect()); reset(); this.foil = () => { if (!open) foil(); };
+  },
+  update() { this.foil(); }
+});

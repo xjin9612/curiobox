@@ -1,0 +1,14 @@
+// <curio-foldcard>  摺疊卡片；像收據一樣一折一折攤開，每一折有自己的陰影；事件 toggle，detail.open；heading、note 是封面，el.items = [[[欄位, 值], [欄位, 值]], …]，每一折最多兩行
+Curio.ui('foldcard', {
+  solid: true, props: { heading: '高鐵 台北 → 左營', note: '1 月 9 日 08:40' },
+  css: `:host{--w:320px}.o{perspective:1100px;filter:drop-shadow(0 1px 1px rgb(0 0 0/.14)) drop-shadow(0 6px 8px rgb(0 0 0/.14))}.f{position:relative;transform-style:preserve-3d;transform-origin:50% 0;color:#15171d}.f.c{height:0;transform:rotateX(-180deg)}.in{position:relative;height:84px;padding:16px 20px;background:linear-gradient(120deg,#f2f5fb,#dfe4f0);border-top:1px solid rgb(20 22 30/.1);backface-visibility:hidden;overflow:hidden}.in::after{content:"";position:absolute;inset:0;background:#05060a;opacity:var(--s,0);pointer-events:none}.t{color:inherit;display:flex;align-items:center;gap:12px;width:100%;border:0;color:#15171d;border-radius:28px;height:84px;text-align:start;transition:border-radius .16s}.t b{display:block;font-size:18px;line-height:1.35}.t div{flex:1}.t svg.i{transition:transform .4s var(--ez)}.on .t{border-radius:28px 28px 0 0}.on .t svg.i{transform:rotate(180deg)}.in small{color:#4b5060}.row{display:flex;justify-content:space-between;line-height:1.75}.last .in{border-radius:0 0 28px 28px}`,
+  // 每一折包在前一折裡面，才會跟著轉
+  html: el => `<div class="o"><button class="in t" type="button" aria-expanded="false"><div><b></b><small></small></div>${Curio.icon('m6 9 6 6 6-6')}</button>${(el.items || [[['車次', '213'], ['座位', '7 車 12A']], [['月台', '4B'], ['抵達', '10:15']], [['行李', '放車廂後方']]]).slice(0, 12).reduceRight((inner, rows, i, L) => `<div class="f c ${i === L.length - 1 ? 'last' : ''}"><div class="in">${rows.slice(0, 2).map(([k, v]) => `<div class="row"><span>${Curio.esc(k)}</span><b>${Curio.esc(v)}</b></div>`).join('')}</div>${inner}</div>`, '')}</div>`,
+  mount() {
+    const b = this.$('.t'), o = this.$('.o'), F = this.$$('.f'); let k = 0, to = 0; const sm = v => v * v * (3 - 2 * v);
+    // k 從 0 到折數，每增加 1 就多攤開一折；折起來的部分不佔高度
+    const draw = () => { F.forEach((f, i) => { const p = sm(Math.max(0, Math.min(1, k - i))); f.style.height = p > 0 ? 'auto' : '0px'; f.style.visibility = p > .001 ? 'visible' : 'hidden'; f.style.transform = `rotateX(${-(1 - p) * 178}deg)`; f.firstElementChild.style.setProperty('--s', (1 - p) * .55); f.style.marginBottom = p > 0 && p < 1 ? -(1 - p) * 84 + 'px' : '0px'; }); o.classList.toggle('on', k > .02); };
+    b.onclick = () => { to = to ? 0 : F.length; b.setAttribute('aria-expanded', !!to); this.emit('toggle', { open: !!to }); this.anim.wake(); }; this.anim = Curio.loop(this, (_, dt) => { if (k === to) return false; k = Curio.calm.matches ? to : to > k ? Math.min(to, k + dt * 5.2) : Math.max(to, k - dt * 7.5); draw(); }); draw();
+  },
+  update() { this.$('.t b').textContent = this.p('heading'); this.$('.t small').textContent = this.p('note'); }
+});

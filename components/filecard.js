@@ -1,0 +1,8 @@
+// <curio-filecard heading="週報.docx" size="48 KB">  檔案卡；右邊露出一角實際內容，靠近時抽出來一點
+Curio.ui('filecard', {
+  solid: true, props: { heading: '週報.docx', size: '48 KB', text: '本週完成搜尋改版，載入時間從 1.8 秒降到 0.6 秒。下週開始處理匯出。' },
+  css: `.o{display:flex;height:116px;overflow:hidden;width:100%;padding:0;text-align:start}.l{flex:1;min-width:0;padding:16px;display:flex;flex-direction:column;justify-content:space-between}.l b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p{position:relative;flex:0 0 132px}.p div{position:absolute;left:4px;top:22px;width:130px;height:150px;padding:16px 12px;border-radius:9px 9px 0 0;background:#f6f7fa;color:#2a2d35;font-size:10px;line-height:1.6;box-shadow:var(--drop);rotate:5deg;transition:translate .45s var(--bounce),rotate .45s var(--ez)}.p div:first-child{background:#cdd3de;rotate:-4deg;left:-6px;top:30px}.o:hover .p div,.o:focus-visible .p div{translate:-6px -13px;rotate:1deg}.o:hover .p div:first-child,.o:focus-visible .p div:first-child{translate:-16px -4px;rotate:-10deg}.p b{display:block;font-size:12px;margin-bottom:4px}`,
+  html: `<button class="card o" type="button"><span class="l"><span><b style="display:block"></b><small class="z"></small></span><small class="s" role="status">點一下開啟</small></span><span class="p" aria-hidden="true"><div></div><div><b></b><span class="t"></span></div></span></button>`,
+  mount() { this.$('.o').onclick = () => { this.$('.s').textContent = '開啟中…'; this.later(() => { this.$('.s').textContent = '點一下開啟'; }, 1400); this.emit('open', { name: this.p('heading') }); }; },
+  update() { const h = this.p('heading'); this.$('.l b').textContent = h; this.$('.z').textContent = this.p('size'); this.$('.p b').textContent = h.replace(/\.[^.]+$/, ''); this.$('.t').textContent = this.p('text'); }
+});
