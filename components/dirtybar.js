@@ -1,0 +1,13 @@
+// <curio-dirtybar>  修改操作列；真的有改才浮出，並寫出改了幾處；事件 save，detail 是欄位內容；el.items = [[標籤, 欄位名, 目前的值, 輸入類型], …]；加 fixed 時操作列固定在螢幕最下面，表單比一個畫面長時用
+Curio.ui('dirtybar', {
+  solid: true,
+  css: `.card{position:relative;min-height:214px;overflow:hidden;padding:16px 16px 72px}label{display:grid;grid-template-columns:76px 1fr;align-items:center;margin-bottom:12px}input{width:100%;height:46px;padding:0 12px;border:1.5px solid var(--ed);border-radius:12px;background:var(--sf)}input.d{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}.bar{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center;gap:8px;padding:7px 7px 7px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--tint) 30%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 26%,transparent),color-mix(in srgb,var(--tint) 10%,transparent)),light-dark(rgb(255 255 255/.97),rgb(40 41 50/.94));box-shadow:var(--rim),var(--drop);transform:translateY(130%);visibility:hidden;transition:transform .3s var(--ez),visibility .3s}.on{transform:none;visibility:visible}.bar span{flex:1;font-size:15px}.bar .g{min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none}
+/* 模糊背景會讓固定定位改成對齊卡片，所以拿掉 */
+:host([fixed]) .card{overflow:visible;padding-bottom:16px;-webkit-backdrop-filter:none;backdrop-filter:none}:host([fixed]) .bar{position:fixed;z-index:40;left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));bottom:max(8px,var(--safe-b));max-width:640px;margin-inline:auto;transform:translateY(calc(130% + var(--safe-b)))}:host([fixed]) .bar.on{transform:none}`,
+  html: el => `<form class="card">${(el.items || [['名稱', 'name', '觀測站'], ['網址', 'url', 'example.com']]).map(([t, n, v, k]) => `<label>${Curio.esc(t)}<input name="${Curio.esc(n)}" type="${Curio.esc(k || 'text')}" value="${Curio.esc(v ?? '')}"></label>`).join('')}<div class="bar"><span role="status"></span><button class="g" type="reset">還原</button><button class="b" type="submit">儲存</button></div></form>`,
+  mount() {
+    const f = this.$('form'), all = this.$$('input'), bar = this.$('.bar');
+    const sync = () => { const n = all.filter(i => { const d = i.value !== i.defaultValue; i.classList.toggle('d', d); return d; }).length; bar.classList.toggle('on', n > 0); if (n) this.$('.bar span').textContent = `改了 ${n} 處`; };
+    f.oninput = sync; f.onreset = () => { all[0].focus({ preventScroll: true }); this.later(sync, 0); }; f.onsubmit = e => { e.preventDefault(); all.forEach(i => { i.defaultValue = i.value; }); all[0].focus({ preventScroll: true }); sync(); this.emit('save', Object.fromEntries(new FormData(f))); };
+  }
+});
